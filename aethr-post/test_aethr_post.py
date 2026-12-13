@@ -22,13 +22,13 @@ ID_A = "aaaaaaaa-1111-4111-8111-111111111111"
 ID_B = "bbbbbbbb-2222-4222-8222-222222222222"
 ID_C = "cccccccc-3333-4333-8333-333333333333"
 LYRICS = "[Verse]\nNeon on the water\nWe were never here\n[Chorus]\nGlow"
-PROMPT = "an upbeat synthwave song about driving at night"
 
 
 def song(**kw):
     """A FORMAT 2 song record, as suno_crawl.song_record writes it."""
     base = {"id": ID_A, "title": "Night Drive", "lyrics": LYRICS,
-            "generation": {"description_prompt": PROMPT, "has_vocal": True},
+            "caption": "Thanks to everyone who helped.",
+            "generation": {"style": "synthwave", "has_vocal": False},
             "art": {"cover_image_url": "https://cdn.example/image_a.jpeg",
                     "cover_image_large_url":
                         "https://cdn.example/image_large_a.jpeg",
@@ -44,7 +44,7 @@ def song(**kw):
 
 
 def harvest(*songs, **crawl):
-    return {"format": 2, "creator": {"handle": "example"},
+    return {"format": 3, "creator": {"handle": "example"},
             "crawl": {"complete": True, "stopped_reason": None, **crawl},
             "songs": list(songs)}
 
@@ -76,6 +76,41 @@ class Matching(unittest.TestCase):
         with self.assertRaises(SystemExit), \
                 contextlib.redirect_stderr(io.StringIO()):
             M.match_song([song()], "Night Drive", ID_C)
+
+
+class Fixes(unittest.TestCase):
+    def test_duplicate_suno_id_stops(self):
+        with self.assertRaises(SystemExit), \
+                contextlib.redirect_stderr(io.StringIO()):
+            M.match_song([song(), song(title="Other")], "x", ID_A)
+
+    def test_only_web_links_are_fetched(self):
+        boom = mock.Mock(side_effect=AssertionError("opened"))
+        with mock.patch.object(M.urllib.request, "urlopen", boom):
+            data, why = M.fetch_still("file:///etc/passwd")
+        self.assertIsNone(data)
+        self.assertIn("not a web link", why)
+        boom.assert_not_called()
+
+    def test_oversized_cover_is_not_read_whole(self):
+        reads = []
+
+        class Resp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self, n=-1):
+                reads.append(n)
+                return b"\xff\xd8\xff" + b"x" * (n - 3)
+        with mock.patch.object(M.urllib.request, "urlopen",
+                               lambda *a, **k: Resp()):
+            data, why = M.fetch_still("https://cdn.example/big.jpeg")
+        self.assertIsNone(data)
+        self.assertEqual(reads, [M.SITE_IMAGE_MAX + 1])
+        self.assertIn("cover limit", why)
 
 
 class Cover(unittest.TestCase):
@@ -113,7 +148,7 @@ class Lyrics(unittest.TestCase):
         one_line = "just one line"
         self.assertEqual(M.song_lyrics(song(lyrics=one_line))[0], one_line)
 
-    def test_description_prompt_is_never_lyrics(self):
+    def test_caption_is_never_lyrics(self):
         self.assertIsNone(M.song_lyrics(song(lyrics=""))[0])
         self.assertIsNone(M.song_lyrics(song(lyrics=None))[0])
 
@@ -128,7 +163,7 @@ class Lyrics(unittest.TestCase):
             "image_url": "https://cdn.example/s.jpeg",
             "image_large_url": "https://cdn.example/l.jpeg",
             "video_cover_url": "https://cdn.example/c.mp4",
-            "metadata": {"prompt": LYRICS, "gpt_description_prompt": PROMPT}})
+            "caption": "a note", "metadata": {"prompt": LYRICS}})
         self.assertEqual(M.song_lyrics(rec)[0], LYRICS)
         self.assertEqual(M.still_cover_url(rec), "https://cdn.example/l.jpeg")
         self.assertEqual(crawl.FORMAT, M.HARVEST_FORMAT)
@@ -178,7 +213,7 @@ class DryRun(unittest.TestCase):
     def test_old_harvest_is_not_read(self):
         with open(self.harvest, "w") as fh:
             json.dump({"songs": [{"id": ID_A, "title": "Night Drive",
-                                  "lyrics_prompt": PROMPT,
+                                  "lyrics_prompt": "old",
                                   "cover_url": "https://cdn.example/x.jpeg"}]},
                       fh)
         out = self.run_post(self.harvest)
@@ -266,6 +301,28 @@ class LivePathPayloads(DryRun):
         self.assertEqual(rows["tracks"]["lyrics"], LYRICS)
         self.assertNotIn("lyrics", rows["releases"])
         self.assertFalse(any("mp4" in u for _, u, _ in sent))
+
+    def test_failed_track_insert_removes_the_release(self):
+        sent, urlopen = self.fake()
+
+        def failing(req, timeout=None):
+            if req.full_url.endswith("/rest/v1/tracks"):
+                sent.append((req.get_method(), req.full_url, req.data))
+                raise M.urllib.error.HTTPError(
+                    req.full_url, 400, "x", {}, io.BytesIO(b'{"m":"bad"}'))
+            if req.get_method() == "DELETE":
+                sent.append(("DELETE", req.full_url, None))
+                return io.BytesIO(b"")
+            return urlopen(req, timeout)
+        with mock.patch.object(M.urllib.request, "urlopen", failing), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                M.cmd_post("tok", "uid", self.wav, M.clean_title(self.wav),
+                           False, False, self.harvest)
+        deletes = [u for m, u, _ in sent if m == "DELETE"]
+        self.assertEqual(len(deletes), 1)
+        self.assertIn("releases?id=eq.rel1", deletes[0])
 
     def test_refused_cover_falls_back_to_gradient(self):
         _, rows, out = self.post(refuse_image=True)

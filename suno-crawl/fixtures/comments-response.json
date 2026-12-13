@@ -1,0 +1,129 @@
+{
+ "note": "Real response of GET /api/gen/a7f12906-.../comments, 2026-12-13. Other commenters replaced with placeholders.",
+ "response": {
+  "results": [
+   {
+    "id": "e0416e4e-3d23-4705-81c9-d9794a572906",
+    "entity_type": "clip",
+    "clip_id": "a7f12906-033c-4007-b8a1-8af9d8247b47",
+    "user_id": "00000000-0000-4000-8000-000000000001",
+    "user_display_name": "Commenter 1",
+    "user_handle": "commenter1",
+    "user_avatar_url": "https://cdn.example/commenter1.jpeg",
+    "user_is_verified": false,
+    "user_comments_blocked": false,
+    "content": "(comment text by commenter 1 removed)",
+    "created_at": "2026-07-08T18:24:07.782Z",
+    "num_likes": 1
+   },
+   {
+    "id": "040a82e4-54e2-4ef1-aac0-47b8395bbc20",
+    "entity_type": "clip",
+    "clip_id": "a7f12906-033c-4007-b8a1-8af9d8247b47",
+    "user_id": "00000000-0000-4000-8000-000000000001",
+    "user_display_name": "Commenter 1",
+    "user_handle": "commenter1",
+    "user_avatar_url": "https://cdn.example/commenter1.jpeg",
+    "user_is_verified": false,
+    "user_comments_blocked": false,
+    "content": "(comment text by commenter 1 removed)",
+    "created_at": "2026-07-08T18:23:14.719Z",
+    "num_likes": 1,
+    "num_replies": 1,
+    "replies": [
+     {
+      "id": "78d4b2ae-6c0e-4d3c-b065-5f3bb86ed551",
+      "entity_type": "clip",
+      "user_id": "994165eb-5b04-487f-bed9-d2f9b7bf4035",
+      "user_display_name": "Hodge Mann",
+      "user_handle": "hodgemann",
+      "user_avatar_url": "https://cdn1.suno.ai/53a1818a.webp",
+      "user_is_verified": false,
+      "user_comments_blocked": false,
+      "content": "I've fallen, and I can't get up!",
+      "created_at": "2026-07-08T19:02:42.468Z",
+      "num_likes": 0
+     }
+    ]
+   },
+   {
+    "id": "69d2decf-0d69-4005-9f13-ad77cc01ab67",
+    "entity_type": "clip",
+    "clip_id": "a7f12906-033c-4007-b8a1-8af9d8247b47",
+    "user_id": "00000000-0000-4000-8000-000000000001",
+    "user_display_name": "Commenter 1",
+    "user_handle": "commenter1",
+    "user_avatar_url": "https://cdn.example/commenter1.jpeg",
+    "user_is_verified": false,
+    "user_comments_blocked": false,
+    "content": "(comment text by commenter 1 removed)",
+    "created_at": "2026-07-08T18:09:51.074Z",
+    "num_likes": 1,
+    "num_replies": 1,
+    "replies": [
+     {
+      "id": "b43e5f2b-78bc-46d3-91a2-259996e9bc16",
+      "entity_type": "clip",
+      "user_id": "994165eb-5b04-487f-bed9-d2f9b7bf4035",
+      "user_display_name": "Hodge Mann",
+      "user_handle": "hodgemann",
+      "user_avatar_url": "https://cdn1.suno.ai/53a1818a.webp",
+      "user_is_verified": false,
+      "user_comments_blocked": false,
+      "content": "The cover is on Suno.",
+      "created_at": "2026-07-08T19:03:01.368Z",
+      "num_likes": 0
+     }
+    ],
+    "track_timestamp": 34.0
+   },
+   {
+    "id": "7eff0b25-e4bc-4dfa-a33a-b27bb8fcd70f",
+    "entity_type": "clip",
+    "clip_id": "a7f12906-033c-4007-b8a1-8af9d8247b47",
+    "user_id": "00000000-0000-4000-8000-000000000001",
+    "user_display_name": "Commenter 1",
+    "user_handle": "commenter1",
+    "user_avatar_url": "https://cdn.example/commenter1.jpeg",
+    "user_is_verified": false,
+    "user_comments_blocked": false,
+    "content": "(comment text by commenter 1 removed)",
+    "created_at": "2026-07-08T18:08:51.069Z",
+    "num_likes": 1
+   },
+   {
+    "id": "bb3e368d-73f0-4306-b55f-959fd7a8ff7a",
+    "entity_type": "clip",
+    "clip_id": "a7f12906-033c-4007-b8a1-8af9d8247b47",
+    "user_id": "00000000-0000-4000-8000-000000000002",
+    "user_display_name": "Commenter 2",
+    "user_handle": "commenter2",
+    "user_avatar_url": "https://cdn.example/commenter2.jpeg",
+    "user_is_verified": false,
+    "user_comments_blocked": false,
+    "content": "(comment text by commenter 2 removed)",
+    "created_at": "2026-07-07T22:18:52.078Z",
+    "num_likes": 1,
+    "num_replies": 1,
+    "replies": [
+     {
+      "id": "97593789-63b0-40d8-875f-e6abaaff59b2",
+      "entity_type": "clip",
+      "user_id": "994165eb-5b04-487f-bed9-d2f9b7bf4035",
+      "user_display_name": "Hodge Mann",
+      "user_handle": "hodgemann",
+      "user_avatar_url": "https://cdn1.suno.ai/53a1818a.webp",
+      "user_is_verified": false,
+      "user_comments_blocked": false,
+      "content": "I forgot to say, Suno made that cover image, not me!!!",
+      "created_at": "2026-07-07T22:25:07.810Z",
+      "num_likes": 0
+     }
+    ],
+    "track_timestamp": 17.0
+   }
+  ],
+  "allow_comment": true,
+  "total_count": 5
+ }
+}

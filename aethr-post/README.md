@@ -62,10 +62,10 @@ A post without `--harvest` works exactly as before: gradient cover, no lyrics, e
 
 With `--harvest`, the post looks for its song in the harvest:
 
-- **Match.** A song matches when its title equals the title the post will use. That is `--title`, or the filename with trailing `+` markers stripped. Case and repeated spaces are ignored. `--suno-id` matches by id instead. Suno often makes two songs with the same title. When more than one matches, the program stops before sending anything, lists their ids, and asks for `--suno-id`. An id that is not in the harvest also stops it.
-- **Cover.** The program uses the still image, `art.cover_image_large_url`, or else `art.cover_image_url`. It never uses `art.cover_video_url` or `media.video_url`, and it skips any URL that ends in a video extension. The image is downloaded from Suno and must be a JPEG, PNG, or WebP of at most 10 MB, which is the site's own cover limit. It is uploaded as it is, without resizing.
-- **Lyrics.** The scraper records Suno's lyrics as `lyrics` and the simple-mode description as `generation.description_prompt`. The uploader sends `lyrics` unchanged whenever it is not empty, and it never sends the description.
-- **Harvest format.** The uploader reads harvests in `format` 2, the sectioned layout that `suno_crawl.py` writes now. For an older harvest it says so, does not match, and posts with a gradient cover and no lyrics. Re-run the scraper to use it. A harvest marked `complete: false` is still used, and the program prints the reason the crawl stopped.
+- **Match.** A song matches when its title equals the title the post will use. That is `--title`, or the filename with trailing `+` markers stripped. Case and repeated spaces are ignored. `--suno-id` matches by id instead. Suno often makes two songs with the same title. When more than one matches, the program stops before sending anything, lists their ids, and asks for `--suno-id`. An id that is not in the harvest, or that appears more than once, also stops it.
+- **Cover.** The program uses the still image, `art.cover_image_large_url`, or else `art.cover_image_url`. It never uses `art.cover_video_url` or `media.video_url`, and it skips any URL that ends in a video extension. Only an `http(s)` link is downloaded. The image must be a JPEG, PNG, or WebP of at most 10 MB, which is the site's own cover limit; reading stops just past that limit, so a larger file is refused without downloading it all. It is uploaded as it is, without resizing.
+- **Lyrics.** The scraper records Suno's lyrics as `lyrics`, apart from the creator's `caption` and the style prompt. The uploader sends `lyrics` unchanged whenever it is not empty, and never sends the caption or the style.
+- **Harvest format.** The uploader reads harvests in `format` 3, the layout that `suno_crawl.py` writes now. For an older harvest it says so, does not match, and posts with a gradient cover and no lyrics. Re-run the scraper to use it. A harvest marked `complete: false` is still used, and the program prints the reason the crawl stopped.
 
 The program prints which of these happened:
 
@@ -75,7 +75,9 @@ The program prints which of these happened:
 - `harvest: ... older suno_crawl.py`: the harvest is in the old format.
 - `cover: not used, ...`: the download failed, the file was not a still image, or the site refused it (HTTP 422 from its image check). The post goes on with the gradient.
 
-If the track insert fails, the sentinel release is deleted.
+If the track insert fails, by an error status or an empty answer, the sentinel release is deleted.
+
+Network timeouts: 120 s for each request to the site and for the cover download, 600 s for the WAV upload.
 
 Not implemented: multi-track releases, cover upload from a local image file, un-publish, and delete. The site UI remains the place for those.
 

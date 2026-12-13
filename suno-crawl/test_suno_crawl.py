@@ -5,6 +5,7 @@ Run from this directory:  python3 -m unittest -v test_suno_crawl
 import contextlib
 import importlib.util
 import io
+import json
 import os
 import tempfile
 import unittest
@@ -52,41 +53,153 @@ class ProfileImages(unittest.TestCase):
         self.assertEqual(banner, "https://cdn.example/banner.webp")
 
 
+FIX = os.path.join(HERE, "fixtures")
+with open(os.path.join(FIX, "feed-items.json")) as _fh:
+    REAL = json.load(_fh)["items"]
+with open(os.path.join(FIX, "comments-response.json")) as _fh:
+    REAL_COMMENTS = json.load(_fh)["response"]
+
+
 class SongRecord(unittest.TestCase):
-    ITEM = {"id": "s1", "title": "T", "handle": "example",
-            "image_url": "https://cdn.example/s.jpeg",
-            "image_large_url": "https://cdn.example/l.jpeg",
-            "video_cover_url": "https://cdn.example/c.mp4",
-            "video_url": "https://cdn.example/v.mp4",
-            "display_tags": "pop",
-            "media_urls": [{"url": "https://cdn.example/a.m4a"}],
-            "play_count": 3,
-            "metadata": {"prompt": "[Verse]\nline",
-                         "gpt_description_prompt": "a sad piano song",
-                         "tags": "sad piano, female vocal",
-                         "negative_tags": "drums", "duration": 61.5}}
+    """Real feed records from the @hodgemann catalog."""
 
-    def test_sections_and_labels(self):
-        rec = M.song_record(self.ITEM)
-        self.assertEqual(rec["lyrics"], "[Verse]\nline")
-        self.assertEqual(rec["display_tags"], "pop")
-        self.assertEqual(rec["generation"]["description_prompt"],
-                         "a sad piano song")
-        self.assertEqual(rec["generation"]["style"], "sad piano, female vocal")
-        self.assertEqual(rec["generation"]["excluded_styles"], "drums")
-        self.assertEqual(rec["art"], {
-            "cover_image_url": "https://cdn.example/s.jpeg",
-            "cover_image_large_url": "https://cdn.example/l.jpeg",
-            "cover_video_url": "https://cdn.example/c.mp4"})
-        self.assertEqual(rec["media"]["video_url"], "https://cdn.example/v.mp4")
-        self.assertEqual(rec["media"]["audio_streams"],
-                         ["https://cdn.example/a.m4a"])
-        self.assertEqual(rec["stats"]["play_count"], 3)
-        self.assertEqual(rec["duration_seconds"], 61.5)
+    def test_lyrics_are_metadata_prompt_even_when_has_vocal_is_false(self):
+        ci = REAL["lyrics_vocal_false"]
+        rec = M.song_record(ci)
+        self.assertIs(ci["metadata"]["has_vocal"], False)
+        self.assertEqual(rec["lyrics"], ci["metadata"]["prompt"])
+        self.assertIn("Get out. Get out.", rec["lyrics"])
+        self.assertIs(rec["generation"]["has_vocal"], False)
 
-    def test_missing_large_image_is_not_filled_from_small(self):
-        item = dict(self.ITEM, image_large_url=None)
-        self.assertIsNone(M.song_record(item)["art"]["cover_image_large_url"])
+    def test_longest_lyrics_are_whole(self):
+        ci = REAL["longest_lyrics_cover"]
+        rec = M.song_record(ci)
+        self.assertEqual(len(rec["lyrics"]), len(ci["metadata"]["prompt"]))
+        self.assertEqual(rec["generation"]["task"], ci["metadata"]["task"])
+
+    def test_instrumental_tag_is_kept_as_written(self):
+        rec = M.song_record(REAL["instrumental_tag_vocal_true"])
+        self.assertEqual(rec["lyrics"].strip().lower(), "[instrumental]")
+
+    def test_caption_is_not_lyrics(self):
+        for ci in REAL.values():
+            rec = M.song_record(ci)
+            self.assertEqual(rec["caption"], ci.get("caption"))
+            if ci.get("caption"):
+                self.assertNotEqual(rec["caption"], rec["lyrics"])
+
+    def test_edit_type_is_recorded(self):
+        rec = M.song_record(REAL["edit_crop"])
+        self.assertEqual(rec["generation"]["type"], "edit_crop")
+
+    def test_empty_prompt_is_empty_lyrics(self):
+        rec = M.song_record(REAL["empty_prompt"])
+        self.assertFalse((rec["lyrics"] or "").strip())
+
+    def test_style_and_card_tags_are_separate(self):
+        ci = REAL["no_style_card_tags"]
+        rec = M.song_record(ci)
+        self.assertEqual(rec["display_tags"], ci.get("display_tags"))
+        self.assertEqual(rec["generation"]["style"], ci["metadata"]["tags"])
+
+    def test_art_never_mixes_still_and_video(self):
+        for ci in REAL.values():
+            art = M.song_record(ci)["art"]
+            self.assertEqual(art["cover_image_url"], ci.get("image_url"))
+            self.assertEqual(art["cover_image_large_url"],
+                             ci.get("image_large_url"))
+            self.assertEqual(art["cover_video_url"],
+                             ci.get("video_cover_url"))
+        self.assertTrue(M.song_record(REAL["video_cover"])
+                        ["art"]["cover_video_url"])
+
+    def test_no_invented_fields(self):
+        rec = M.song_record(REAL["lyrics_vocal_false"])
+        self.assertNotIn("description_prompt", rec["generation"])
+        self.assertNotIn("lyrics_prompt", rec)
+
+
+class Comments(unittest.TestCase):
+    """The real comment response for 'Get Out! Get Out! [Extended Lyrics]'."""
+
+    def fetch(self, responses):
+        calls = []
+
+        def fake(url):
+            calls.append(url)
+            return responses.pop(0)
+        with mock.patch.object(M, "http_get", fake), \
+                mock.patch.object(M, "pause"):
+            return M.fetch_comments("clip"), calls
+
+    def test_real_thread(self):
+        (comments, total), calls = self.fetch(
+            [json.loads(json.dumps(REAL_COMMENTS))])
+        self.assertEqual(total, REAL_COMMENTS["total_count"])
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(comments), REAL_COMMENTS["total_count"])
+        first = comments[1]
+        self.assertEqual(first["author_handle"], "commenter1")
+        self.assertEqual(first["created_at"], "2026-07-08T18:23:14.719Z")
+        self.assertEqual(first["reply_count"], 1)
+        reply = first["replies"][0]
+        self.assertEqual(reply["author_handle"], "hodgemann")
+        self.assertEqual(reply["author_name"], "Hodge Mann")
+        self.assertEqual(reply["text"], "I've fallen, and I can't get up!")
+        self.assertNotIn("replies", reply)
+        self.assertTrue(any(c["track_timestamp"] is not None
+                            for c in comments))
+
+    def test_comment_pages_and_reply_pages_are_followed(self):
+        c1 = {"id": "c1", "user_handle": "a", "created_at": "t",
+              "num_replies": 3, "replies": [{"id": "r1"}]}
+        responses = [
+            {"results": [c1], "nextCursor": "n1"},
+            {"replies": [{"id": "r1"}, {"id": "r2"}],
+             "replyContinuationToken": "k1"},
+            {"replies": [{"id": "r3"}]},
+            {"results": [{"id": "c2", "user_handle": "b"}]},
+        ]
+        (comments, _), calls = self.fetch(responses)
+        self.assertEqual([c["id"] for c in comments], ["c1", "c2"])
+        self.assertEqual([r["id"] for r in comments[0]["replies"]],
+                         ["r1", "r2", "r3"])
+        self.assertIn("cursor=k1", calls[2])
+        self.assertIn("cursor=n1", calls[3])
+
+
+class Fixes(unittest.TestCase):
+    def test_nil_source_id_is_none(self):
+        ci = REAL["lyrics_vocal_false"]
+        self.assertEqual(ci["metadata"].get("cover_clip_id", M.NIL_ID)[:8],
+                         "00000000")
+        rec = M.song_record(ci)
+        self.assertIsNone(rec["generation"]["cover_clip_id"])
+        self.assertEqual(M.clip_ref("abc"), "abc")
+
+    def test_repeated_cursor_stops(self):
+        page = {"results": [{"id": "c"}], "nextCursor": "same"}
+        with mock.patch.object(M, "http_get", lambda url: page), \
+                mock.patch.object(M, "pause"):
+            with self.assertRaises(RuntimeError):
+                M.fetch_comments("clip")
+        c = {"id": "c", "num_replies": 5, "replies": []}
+        rp = {"replies": [{"id": "r"}], "replyContinuationToken": "t"}
+        with mock.patch.object(M, "http_get", lambda url: rp), \
+                mock.patch.object(M, "pause"):
+            with self.assertRaises(RuntimeError):
+                M.fetch_replies(c)
+
+
+class Pause(unittest.TestCase):
+    def test_pause_varies_and_never_goes_under_the_minimum(self):
+        waits = []
+        with mock.patch.object(M.time, "sleep", waits.append):
+            for _ in range(200):
+                M.pause()
+        self.assertGreaterEqual(min(waits), M.PAUSE_MIN)
+        self.assertLessEqual(max(waits), M.PAUSE_MAX)
+        self.assertGreater(len(set(waits)), 100)
 
 
 class Creator(unittest.TestCase):

@@ -1,0 +1,1097 @@
+{
+ "note": "Real Suno feed content_items from @hodgemann, 2026-12-13. persona and caption_mentions removed.",
+ "items": {
+  "lyrics_vocal_false": {
+   "status": "complete",
+   "title": "Get Out! Get Out! [Extended Lyrics] (AGUAMAX)",
+   "play_count": 23,
+   "upvote_count": 1,
+   "allow_comments": true,
+   "is_verified": false,
+   "id": "a7f12906-033c-4007-b8a1-8af9d8247b47",
+   "entity_type": "song_schema",
+   "video_url": "https://cdn1.suno.ai/a7f12906-033c-4007-b8a1-8af9d8247b47.mp4",
+   "audio_url": "https://studio-api.prod.suno.com/api/forbidden",
+   "media_urls": [
+    {
+     "url": "https://d2lwuy8qc234o3.cloudfront.net/1/clip/a7f12906-033c-4007-b8a1-8af9d8247b47.m4a",
+     "content_type": "m4a-opus",
+     "delivery": "progressive",
+     "encoding": "1.0.0"
+    }
+   ],
+   "image_url": "https://cdn2.suno.ai/image_a7f12906-033c-4007-b8a1-8af9d8247b47.jpeg",
+   "image_large_url": "https://cdn2.suno.ai/image_large_a7f12906-033c-4007-b8a1-8af9d8247b47.jpeg",
+   "major_model_version": "v5.5",
+   "model_name": "chirp-fenix",
+   "metadata": {
+    "tags": "waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone, waterphone",
+    "negative_tags": "gay dance club, false ending, long song, final note, final surge after a calm moment, gallop rhythm",
+    "prompt": "(lyrics by @hodgemann)\n\n[short broken music box solo]\n\n[verse 1]\nGet out. Get out.\nYou must clear the room.\nGet out. Get out.\nHe's just sealed our doom.\nGet out. Get out.\nWhat is that smell?\nGet out. Get out.\nI'm not feeling well.\n\n[verse 2]\nGet out. Get out.\nDo you hear that noise?\nGet out. Get out.\nGirls before boys.\nGet out. Get out.\nHe's passing gas.\nGet out. Get out.\nLeave really fast.\n\n[chorus]\nGet out. Get out.\nWhy do you linger?\nOh my god, don't pull on his finger!\nGet out! Get out!\nWe must clear the room!\nGet out! Get out!\nHe's just sealed our doom!\nSealed our doom. He's just...\nSealed... He's just.\nSealed Our... He's just...\nSealed our doom!!!\n\n[broken music box solo]\n\n[verse 3]\nGet out. Get out.\nWhat can we do?\nGet out. Get out.\nIt smells like poo!\nGet out. Get out.\nI can't handle it any more!!!\nGet out. Get out.\nPeople are rushing the door.\n\n[outtro with megaphone voice effect]\nHe's just sealed our doom.\nWe are all doomed.  So doomed.\nNothing to say  And nothing to do....\n[whispered] He's just sealed our doom.",
+    "edited_clip_id": "00000000-0000-0000-0000-000000000000",
+    "type": "gen",
+    "duration": 199.84,
+    "refund_credits": false,
+    "stream": true,
+    "has_vocal": false,
+    "can_publish_with_vocal": true,
+    "make_instrumental": false,
+    "control_sliders": {
+     "audio_weight": 0.5,
+     "weirdness_constraint": 0.53
+    },
+    "cover_clip_id": "00000000-0000-0000-0000-000000000000",
+    "vox_render_mode": "strict",
+    "task": "cover",
+    "can_remix": true,
+    "is_remix": true,
+    "priority": 10,
+    "has_stem": false,
+    "video_is_stale": false,
+    "uses_latest_model": false,
+    "secondary_badges": [
+     {
+      "display_name": "COVER",
+      "light": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      },
+      "dark": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      }
+     }
+    ],
+    "is_mumble": false
+   },
+   "user_id": "994165eb-5b04-487f-bed9-d2f9b7bf4035",
+   "display_name": "Hodge Mann",
+   "handle": "hodgemann",
+   "is_handle_updated": true,
+   "avatar_image_url": "https://cdn1.suno.ai/53a1818a.webp",
+   "is_trashed": false,
+   "is_hidden": false,
+   "created_at": "2026-07-07T21:51:06.967Z",
+   "updated_at": "2026-07-15T07:35:53.962Z",
+   "is_public": true,
+   "is_persona_root": false,
+   "albums": [],
+   "explicit": false,
+   "comment_count": 5,
+   "flag_count": 0,
+   "is_contest_clip": false,
+   "has_hook": false,
+   "batch_index": 1,
+   "action_config": {
+    "actions": [
+     {
+      "action_type": "add_to_playlist",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "like_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "share_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "dislike_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "report_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remove_from_playlist",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "play_next",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "add_to_queue",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "playback",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_extend",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_cover",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_reuse_style",
+      "disabled": false,
+      "visible": true
+     }
+    ]
+   }
+  },
+  "longest_lyrics_cover": {
+   "status": "complete",
+   "title": "Tainted Ritual (Cover)",
+   "play_count": 20,
+   "upvote_count": 4,
+   "allow_comments": true,
+   "is_verified": false,
+   "id": "24ddf87c-0834-47c5-afbe-c2657ff10856",
+   "entity_type": "song_schema",
+   "video_url": "https://cdn1.suno.ai/24ddf87c-0834-47c5-afbe-c2657ff10856.mp4",
+   "video_cover_url": "https://cdn1.suno.ai/video_upload_7a2b70e7-bebf-4990-9e57-cb6dc13fc7a4_processed_video.mp4",
+   "audio_url": "https://studio-api.prod.suno.com/api/forbidden",
+   "media_urls": [
+    {
+     "url": "https://d2lwuy8qc234o3.cloudfront.net/1/clip/24ddf87c-0834-47c5-afbe-c2657ff10856.m4a",
+     "content_type": "m4a-opus",
+     "delivery": "progressive",
+     "encoding": "1.0.0"
+    }
+   ],
+   "image_url": "https://cdn2.suno.ai/video_upload_7a2b70e7-bebf-4990-9e57-cb6dc13fc7a4_video_upload_7a2b70e7-bebf-4990-9e57-cb6dc13fc7a4_cover_snapshot_0s_1762294833_image.jpeg",
+   "image_large_url": "https://cdn2.suno.ai/video_upload_7a2b70e7-bebf-4990-9e57-cb6dc13fc7a4_video_upload_7a2b70e7-bebf-4990-9e57-cb6dc13fc7a4_cover_snapshot_0s_1762294833_image.jpeg",
+   "major_model_version": "v5",
+   "model_name": "chirp-crow",
+   "metadata": {
+    "tags": "Expansive ambient-dub electronica: vast, slow-moving pads with galaxy reverb and granular texture, distant processed field recordings and metallic, watery echoes; warm, elastic sub-bass with subtle harmonic distortion and tape-style saturation underpinning everything; intricate dub-delay chains and spring-reverb returns creating call-and-response depth, Rhythmic evolution from shuffled, organic breakbeats with vinyl crackle to a locked, hypnotic pulse—layered percussion: syncopated congas, rim-clicks, metallic shakers, and polyrhythmic tom fills interlocking with sequenced hi-hats, Evolving arpeggiators and cascading trance-tinged synth motifs modulating via LFOs and filter sweeps; rolling acid-tinged basslines with resonance automation; gated pads and rhythmic sidechain breathing for movement, Phased, slightly detuned leads with chorus and tape delay; humanized spoken-word fragments, whispered chant textures, and chopped vocal loops processed through granular pitch-shifting, yodeling,",
+    "negative_tags": "polka, top 40, generic modern techno, hard four-on-the-floor kick dominance, repetitive club stab patterns, overly compressed loudness-warp, monotonous minimal techno loops, sterile digital percussion, harsh distorted leads, generic EDM drops, trance-pop vocal chops, heavy sidechain pumping that flattens dynamics, purely rhythmic loop recycling, boring 4-bar techno permutations, lo-fi tape hiss as primary character, purely synthetic glassy percussion without warmth, tiny static basslines, overly bright brittle highs, mechanical quantized grooves without swing, autotune",
+    "prompt": "\n[spoken intro]  \nImagine the salty tang  \nas your tastebuds glide along the ridges  \nof her most pungent dish  \n\nThe odoriferous bouquet of flavors  \nmelting into your senses  \nas she clasps her hands over her mouth  \nshell-shocked while her blood turns to ice in her veins\nThe swarm of fleshy nodules massage the rosie puckered blossom.\nHer faculties collapse as the incomprehensible becomes reality.\n\n[spoken]  \nNow that you’ve imagined it.  \nManifest it.  \nCommit. to it.\n\n[spoken: playful]  \nHehehehe. Go get her, Tiger.  \nRawr.\n\n[spoken: deliberate]  \nShe tries… oh! How she tries\nto divert your attention  \nto the dish she painstakingly prepared.  \n\nLaid out with civility, symmetrically\nPrecisely presented as she thought you desired.  \n\nBut you...  \nyou ignore her trembling hand.  \nFor you seek instead the byproduct.\nThe raw, undisturbed loin\nwafting aromatic from her kitchen floor.  \n\nShe watches, flustered, shivering…  \nturning beet red  \nas her helpless bloom submits to your wicked authority.\n\nYou savor it… not for taste…  \nbut to break her.\n\nYou enjoy watching her squirm.  \nYou relish in this foul sport.  \n\nHer pitiful objections\nThey shatter against\nThe deplorable menace around you\nUnable to put even a dent in your will\n\n[spoken: slow, commanding]  \nThis was never about the meal.\n\nThis was never about hunger.  \n\nThis...  \nwas about control.\n\nAbout showing her  \nthat no crafted illusion,  \nno carefully plated perfection,  \nno brittle mask of propriety  \ncould withstand  \nyour appetite for the heinous.\n\n[spoken - colder, deeper]  \nEvery glance she steals...  \nEvery breath she holds...  \nis proof she understands now.  \n\nYou set the terms.  \nYou draw the line.  \nAnd she?  \n\nShe stands on trembling legs…  \nsilent...  \nobedient...  \nwatching you dismantle  \nher precious little world  \nwith nothing more  \nthan your filthy, deliberate indulgence.\n\n[spoken: final, venomous]  \nTaste is fleeting.  \nBut power...  \nPower lingers.",
+    "edited_clip_id": "00000000-0000-0000-0000-000000000000",
+    "type": "gen",
+    "duration": 243.28,
+    "refund_credits": false,
+    "stream": true,
+    "has_vocal": false,
+    "can_publish_with_vocal": true,
+    "make_instrumental": false,
+    "control_sliders": {
+     "audio_weight": 0.95
+    },
+    "artist_clip_id": "00000000-0000-0000-0000-000000000000",
+    "cover_clip_id": "e6e2dd35-7192-4cc1-8ed5-5be39da7fc5c",
+    "persona_id": "ab899f3e-bf78-4b48-97ad-64821bbfe174",
+    "vox_render_mode": "strict",
+    "video_upload_width": 1080,
+    "video_upload_height": 1890,
+    "task": "artist_cover",
+    "can_remix": true,
+    "is_remix": true,
+    "priority": 10,
+    "has_stem": false,
+    "video_is_stale": false,
+    "uses_latest_model": false,
+    "secondary_badges": [
+     {
+      "display_name": "COVER",
+      "light": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      },
+      "dark": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      }
+     }
+    ],
+    "is_mumble": false
+   },
+   "caption": "All praise to DNormous for the original masterpiece.",
+   "user_id": "994165eb-5b04-487f-bed9-d2f9b7bf4035",
+   "display_name": "Hodge Mann",
+   "handle": "hodgemann",
+   "is_handle_updated": true,
+   "avatar_image_url": "https://cdn1.suno.ai/53a1818a.webp",
+   "is_trashed": false,
+   "is_hidden": false,
+   "created_at": "2025-11-04T22:08:03.709Z",
+   "updated_at": "2026-01-06T17:03:13.066Z",
+   "is_public": true,
+   "is_persona_root": false,
+   "albums": [],
+   "explicit": true,
+   "comment_count": 1,
+   "flag_count": 0,
+   "display_tags": "ambient, dub, electronica",
+   "is_contest_clip": false,
+   "has_hook": false,
+   "batch_index": 0,
+   "action_config": {
+    "actions": [
+     {
+      "action_type": "add_to_playlist",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "like_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "share_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "dislike_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "report_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remove_from_playlist",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "play_next",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "add_to_queue",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "playback",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_extend",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_cover",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_reuse_style",
+      "disabled": false,
+      "visible": true
+     }
+    ]
+   }
+  },
+  "instrumental_tag_vocal_true": {
+   "status": "complete",
+   "title": "Musicon",
+   "play_count": 36,
+   "upvote_count": 2,
+   "allow_comments": true,
+   "is_verified": false,
+   "id": "fa62e6b2-7dfd-4aa9-8556-30ef1202955f",
+   "entity_type": "song_schema",
+   "video_url": "https://cdn1.suno.ai/fa62e6b2-7dfd-4aa9-8556-30ef1202955f.mp4",
+   "audio_url": "https://studio-api.prod.suno.com/api/forbidden",
+   "media_urls": [
+    {
+     "url": "https://d2lwuy8qc234o3.cloudfront.net/1/clip/fa62e6b2-7dfd-4aa9-8556-30ef1202955f.m4a",
+     "content_type": "m4a-opus",
+     "delivery": "progressive",
+     "encoding": "1.0.0"
+    }
+   ],
+   "image_url": "https://cdn2.suno.ai/954dc6dc-e06d-4906-968d-c19bdf732a22.jpeg",
+   "image_large_url": "https://cdn2.suno.ai/954dc6dc-e06d-4906-968d-c19bdf732a22.jpeg",
+   "major_model_version": "v5.5",
+   "model_name": "chirp-fenix",
+   "metadata": {
+    "tags": "Gothic, post-punk, dark, bleak, intense, atmospheric, caucasian male vocals, depressive, psychedelic, experimental, funky, groovy, avant-garde, repetitive, hypnotic",
+    "negative_tags": "techno, gallop rhythm,  digital pulses, sharp transients, electronic artifacts, organ,  saxophone, brass, horns, trumpet, bright shimmer, fast tempo, autotune, gay dance club, false ending, gutteral, short song, end note, gospel, soul, 1990s, 2000s, 2010s, 2020s, groans",
+    "prompt": "[instrumental]",
+    "edited_clip_id": "00000000-0000-0000-0000-000000000000",
+    "type": "gen",
+    "duration": 153.48,
+    "refund_credits": false,
+    "stream": true,
+    "has_vocal": true,
+    "can_publish_with_vocal": true,
+    "make_instrumental": false,
+    "control_sliders": {
+     "audio_weight": 0.85
+    },
+    "cover_clip_id": "00000000-0000-0000-0000-000000000000",
+    "vox_render_mode": "strict",
+    "task": "cover",
+    "can_remix": true,
+    "is_remix": true,
+    "priority": 10,
+    "has_stem": false,
+    "video_is_stale": false,
+    "uses_latest_model": false,
+    "secondary_badges": [
+     {
+      "display_name": "COVER",
+      "light": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      },
+      "dark": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      }
+     }
+    ],
+    "is_mumble": false
+   },
+   "user_id": "994165eb-5b04-487f-bed9-d2f9b7bf4035",
+   "display_name": "Hodge Mann",
+   "handle": "hodgemann",
+   "is_handle_updated": true,
+   "avatar_image_url": "https://cdn1.suno.ai/53a1818a.webp",
+   "is_trashed": false,
+   "is_hidden": false,
+   "created_at": "2026-07-17T10:50:23.348Z",
+   "updated_at": "2026-07-19T08:26:27.773Z",
+   "is_public": true,
+   "is_persona_root": false,
+   "albums": [],
+   "explicit": false,
+   "comment_count": 1,
+   "flag_count": 0,
+   "display_tags": "gothic, post-punk, psychedelic",
+   "is_contest_clip": false,
+   "has_hook": false,
+   "batch_index": 1,
+   "action_config": {
+    "actions": [
+     {
+      "action_type": "add_to_playlist",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "like_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "share_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "dislike_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "report_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remove_from_playlist",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "play_next",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "add_to_queue",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "playback",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_extend",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_cover",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_reuse_style",
+      "disabled": false,
+      "visible": true
+     }
+    ]
+   }
+  },
+  "edit_crop": {
+   "status": "complete",
+   "title": "Dr. Bagel (live soundboard recording)",
+   "play_count": 14,
+   "upvote_count": 1,
+   "allow_comments": true,
+   "is_verified": false,
+   "id": "1dcb4b9c-7796-435c-95f8-66bf6ce1b554",
+   "entity_type": "song_schema",
+   "video_url": "https://cdn1.suno.ai/1dcb4b9c-7796-435c-95f8-66bf6ce1b554.mp4",
+   "audio_url": "https://studio-api.prod.suno.com/api/forbidden",
+   "media_urls": [
+    {
+     "url": "https://d2lwuy8qc234o3.cloudfront.net/1/clip/1dcb4b9c-7796-435c-95f8-66bf6ce1b554.m4a",
+     "content_type": "m4a-opus",
+     "delivery": "progressive",
+     "encoding": "1.0.0"
+    }
+   ],
+   "image_url": "https://cdn2.suno.ai/1dcb4b9c-7796-435c-95f8-66bf6ce1b554_23053d4d.jpeg",
+   "image_large_url": "https://cdn2.suno.ai/1dcb4b9c-7796-435c-95f8-66bf6ce1b554_23053d4d.jpeg",
+   "major_model_version": "v4.5",
+   "model_name": "chirp-auk",
+   "metadata": {
+    "tags": "Funky, psychedelic, wah-wah, groovy, lounge, seductive, organ, trippy, lush, sensual",
+    "prompt": "[Verse]\n(\"Dr. Bagel\") Ha!\nYou're the hastiest tailor in town\nMakin' dresses for the dogs\nPants for the cows\nAnd hats for those funny-lookin' cats\nWhat are they called? \"\n(\"Maryanne\") E Kittens!\nE immunity!\n(\"Maryanne\") I found mine last week at the market\nRan behind the pancake stand\nLed me to e'Dogger. When I asked\nHe said\n \n[Chorus]\n(\"Dr. Bagel B.K.\") Ugh\n\"Shut your damn mouth\"\n\n[Verse ]\n(\"Dr. Bagel\") and please don't yell\nI'd rather wait for this wishin' well To spit out this coin and maybe we'll hop\nOn down to eating some pancakes because I'm not feelin'\n\n[Bridge]\n(\"Maryanne\") Dr. Bagel\nYou are crazy Dr. Bagel B.K. \nThat's what they said I was saying to the chap that was over there earlier\n(\"Dr. Bagel B.K.\") What language are you speaking? I wish I could live in this state forever.\n(\"Maryanne\") Will you take us to the kingdom of E'Dogger?\n(\"Dr. Bagel B.K.\") Never heard of them.\n(\"E Kit\") I can play the piano like the best of them!\n(\"Dr. Bagel B.K.\") What's that got to do with them?\n(\"Dr. Bagel\") ..Never You mind\n\n[Chorus]\n(\"Maryanne\") Ha! Dr. Bagel you are\nUh\n(\"Dr. Bagel\") Yeah?\n(\"Maryanne\") Crazy.\n(\"Dr. Bagel\") Hohh\nY'all haven't even met Callum.\nHohh!\n\n[Verse]\n(\"Maryanne\") Dr. Bagel Take me away to e'Dogger Town\n(\"Dr. Bagel\") \"Bustly and hustly town\"\n(\"Dr. Bagel\") Ha-haa\n(\"Maryanne\") Dr. Bagel\nWhen can we go?\n(\"Dr. Bagel\") I don't know\n(\"Maryanne\") Dr. Bagel\nCan I have what you're smokin'?",
+    "edited_clip_id": "00000000-0000-0000-0000-000000000000",
+    "type": "edit_crop",
+    "duration": 132.56,
+    "has_vocal": false,
+    "can_publish_with_vocal": true,
+    "persona_id": "5a7ac808-a4a4-42f1-ab15-742b2045d160",
+    "vox_render_mode": "strict",
+    "edit_session_id": "07ef8911-5156-4b19-a59f-4c92377a14d8",
+    "can_remix": false,
+    "is_remix": false,
+    "has_stem": false,
+    "uses_latest_model": false
+   },
+   "caption": "We are lucky to have Crystal Lily join",
+   "user_id": "994165eb-5b04-487f-bed9-d2f9b7bf4035",
+   "display_name": "Hodge Mann",
+   "handle": "hodgemann",
+   "is_handle_updated": true,
+   "avatar_image_url": "https://cdn1.suno.ai/53a1818a.webp",
+   "is_trashed": false,
+   "is_hidden": false,
+   "created_at": "2025-06-23T16:14:47.618Z",
+   "updated_at": "2025-09-23T23:27:33.101Z",
+   "is_public": true,
+   "is_persona_root": false,
+   "albums": [],
+   "explicit": false,
+   "comment_count": 0,
+   "flag_count": 0,
+   "is_contest_clip": false,
+   "has_hook": false,
+   "batch_index": 0,
+   "action_config": {
+    "actions": [
+     {
+      "action_type": "add_to_playlist",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "like_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "share_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "dislike_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "report_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remove_from_playlist",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "play_next",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "add_to_queue",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "playback",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_extend",
+      "disabled": true,
+      "visible": false,
+      "action_override": {
+       "type": "toast",
+       "text": "This user disabled remixes for this song."
+      }
+     },
+     {
+      "action_type": "remix_cover",
+      "disabled": true,
+      "visible": false,
+      "action_override": {
+       "type": "toast",
+       "text": "This user disabled remixes for this song."
+      }
+     },
+     {
+      "action_type": "remix_reuse_style",
+      "disabled": true,
+      "visible": false,
+      "action_override": {
+       "type": "toast",
+       "text": "This user disabled remixes for this song."
+      }
+     }
+    ]
+   }
+  },
+  "empty_prompt": {
+   "status": "complete",
+   "title": "Pass The Jug (EDDIEYOMAX)",
+   "play_count": 32,
+   "upvote_count": 3,
+   "allow_comments": true,
+   "is_verified": false,
+   "id": "a92e4d54-07a7-4d4b-b452-0ccf24d6a776",
+   "entity_type": "song_schema",
+   "video_url": "https://cdn1.suno.ai/a92e4d54-07a7-4d4b-b452-0ccf24d6a776.mp4",
+   "audio_url": "https://studio-api.prod.suno.com/api/forbidden",
+   "media_urls": [
+    {
+     "url": "https://d2lwuy8qc234o3.cloudfront.net/1/clip/a92e4d54-07a7-4d4b-b452-0ccf24d6a776.m4a",
+     "content_type": "m4a-opus",
+     "delivery": "progressive",
+     "encoding": "1.0.0"
+    }
+   ],
+   "image_url": "https://cdn2.suno.ai/5402c9f8-7a35-44c8-adc4-ecbefaea4023.jpeg",
+   "image_large_url": "https://cdn2.suno.ai/5402c9f8-7a35-44c8-adc4-ecbefaea4023.jpeg",
+   "major_model_version": "Custom",
+   "model_name": "chirp-fenix",
+   "metadata": {
+    "tags": "Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie, Yodeling, Eddie",
+    "negative_tags": "gay dance club, false ending, country, western",
+    "prompt": "",
+    "edited_clip_id": "00000000-0000-0000-0000-000000000000",
+    "type": "gen",
+    "duration": 136.88,
+    "refund_credits": false,
+    "stream": true,
+    "has_vocal": false,
+    "can_publish_with_vocal": true,
+    "make_instrumental": true,
+    "control_sliders": {
+     "audio_weight": 0.5,
+     "weirdness_constraint": 0.53
+    },
+    "cover_clip_id": "00000000-0000-0000-0000-000000000000",
+    "vox_render_mode": "strict",
+    "task": "cover",
+    "can_remix": true,
+    "is_remix": true,
+    "priority": 10,
+    "has_stem": false,
+    "video_is_stale": false,
+    "uses_latest_model": false,
+    "model_badges": {
+     "songcard": {
+      "display_name": "CUSTOM",
+      "light": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      },
+      "dark": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      }
+     },
+     "songrow": {
+      "display_name": "CUSTOM",
+      "light": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      },
+      "dark": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      }
+     }
+    },
+    "secondary_badges": [
+     {
+      "display_name": "COVER",
+      "light": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      },
+      "dark": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      }
+     }
+    ],
+    "is_mumble": false
+   },
+   "caption": "This song is impossible without Ed Buns",
+   "user_id": "994165eb-5b04-487f-bed9-d2f9b7bf4035",
+   "display_name": "Hodge Mann",
+   "handle": "hodgemann",
+   "is_handle_updated": true,
+   "avatar_image_url": "https://cdn1.suno.ai/53a1818a.webp",
+   "is_trashed": false,
+   "is_hidden": false,
+   "created_at": "2026-05-31T10:49:45.068Z",
+   "updated_at": "2026-06-17T08:58:20.246Z",
+   "is_public": true,
+   "is_persona_root": false,
+   "albums": [],
+   "explicit": false,
+   "comment_count": 1,
+   "flag_count": 0,
+   "display_tags": "yodeling, rockabilly",
+   "is_contest_clip": false,
+   "has_hook": false,
+   "batch_index": 0,
+   "action_config": {
+    "actions": [
+     {
+      "action_type": "add_to_playlist",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "like_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "share_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "dislike_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "report_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remove_from_playlist",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "play_next",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "add_to_queue",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "playback",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_extend",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_cover",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_reuse_style",
+      "disabled": false,
+      "visible": true
+     }
+    ]
+   }
+  },
+  "no_style_card_tags": {
+   "status": "complete",
+   "title": "Turkish Delights",
+   "play_count": 56,
+   "upvote_count": 3,
+   "allow_comments": true,
+   "is_verified": false,
+   "id": "c367afce-1a4b-47d0-874a-1da3248eaeec",
+   "entity_type": "song_schema",
+   "video_url": "https://cdn1.suno.ai/c367afce-1a4b-47d0-874a-1da3248eaeec.mp4",
+   "audio_url": "https://studio-api.prod.suno.com/api/forbidden",
+   "media_urls": [
+    {
+     "url": "https://d2lwuy8qc234o3.cloudfront.net/1/clip/c367afce-1a4b-47d0-874a-1da3248eaeec.m4a",
+     "content_type": "m4a-opus",
+     "delivery": "progressive",
+     "encoding": "1.0.0"
+    }
+   ],
+   "image_url": "https://cdn2.suno.ai/ba27880a-905f-4ae9-a119-25f0b6d27879.jpeg",
+   "image_large_url": "https://cdn2.suno.ai/ba27880a-905f-4ae9-a119-25f0b6d27879.jpeg",
+   "major_model_version": "v5",
+   "model_name": "chirp-crow",
+   "metadata": {
+    "tags": "",
+    "prompt": "[Vocalizations]\n(Duh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh-nuh",
+    "edited_clip_id": "00000000-0000-0000-0000-000000000000",
+    "type": "gen",
+    "duration": 39.96,
+    "refund_credits": false,
+    "stream": true,
+    "has_vocal": false,
+    "can_publish_with_vocal": true,
+    "make_instrumental": false,
+    "control_sliders": {
+     "audio_weight": 1.0,
+     "style_weight": 0.0,
+     "weirdness_constraint": 0.15
+    },
+    "cover_clip_id": "00000000-0000-0000-0000-000000000000",
+    "vox_render_mode": "strict",
+    "task": "cover",
+    "can_remix": true,
+    "is_remix": true,
+    "priority": 10,
+    "has_stem": false,
+    "video_is_stale": false,
+    "uses_latest_model": false,
+    "secondary_badges": [
+     {
+      "display_name": "COVER",
+      "light": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      },
+      "dark": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      }
+     }
+    ],
+    "is_mumble": false
+   },
+   "user_id": "994165eb-5b04-487f-bed9-d2f9b7bf4035",
+   "display_name": "Hodge Mann",
+   "handle": "hodgemann",
+   "is_handle_updated": true,
+   "avatar_image_url": "https://cdn1.suno.ai/53a1818a.webp",
+   "is_trashed": false,
+   "is_hidden": false,
+   "created_at": "2025-11-11T17:43:13.949Z",
+   "updated_at": "2025-11-14T22:23:41.263Z",
+   "is_public": true,
+   "is_persona_root": false,
+   "albums": [],
+   "explicit": false,
+   "comment_count": 0,
+   "flag_count": 0,
+   "display_tags": "jazz, vocalizations, fast, improvisation, short",
+   "is_contest_clip": false,
+   "has_hook": false,
+   "batch_index": 1,
+   "action_config": {
+    "actions": [
+     {
+      "action_type": "add_to_playlist",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "like_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "share_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "dislike_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "report_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remove_from_playlist",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "play_next",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "add_to_queue",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "playback",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_extend",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_cover",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_reuse_style",
+      "disabled": false,
+      "visible": true
+     }
+    ]
+   }
+  },
+  "video_cover": {
+   "status": "complete",
+   "title": "New Day (Montag)",
+   "play_count": 132,
+   "upvote_count": 6,
+   "allow_comments": true,
+   "is_verified": false,
+   "id": "0af1a873-0d20-4093-80cb-93e77a729195",
+   "entity_type": "song_schema",
+   "video_url": "https://cdn1.suno.ai/0af1a873-0d20-4093-80cb-93e77a729195.mp4",
+   "video_cover_url": "https://cdn1.suno.ai/video_upload_103b0493-9d8d-4592-8d69-052ac2fff92e_processed_video.mp4",
+   "audio_url": "https://studio-api.prod.suno.com/api/forbidden",
+   "media_urls": [
+    {
+     "url": "https://d2lwuy8qc234o3.cloudfront.net/1/clip/0af1a873-0d20-4093-80cb-93e77a729195.m4a",
+     "content_type": "m4a-opus",
+     "delivery": "progressive",
+     "encoding": "1.0.0"
+    }
+   ],
+   "image_url": "https://cdn2.suno.ai/video_upload_103b0493-9d8d-4592-8d69-052ac2fff92e_video_upload_103b0493-9d8d-4592-8d69-052ac2fff92e_cover_snapshot_0s_1784547323_image.jpeg",
+   "image_large_url": "https://cdn2.suno.ai/video_upload_103b0493-9d8d-4592-8d69-052ac2fff92e_video_upload_103b0493-9d8d-4592-8d69-052ac2fff92e_cover_snapshot_0s_1784547323_image.jpeg",
+   "major_model_version": "Custom",
+   "model_name": "chirp-fenix",
+   "metadata": {
+    "tags": "Gothic, post-punk, dark, bleak, intense, atmospheric, caucasian male vocals, depressive, psychedelic, experimental, funky, groovy, avant-garde, repetitive, hypnotic, long song",
+    "negative_tags": "techno, gallop rhythm,  digital pulses, sharp transients, electronic artifacts, organ,  saxophone, brass, horns, trumpet, bright shimmer, fast tempo, autotune, gay dance club, false ending, gutteral, short song, end note, gospel, soul, 1990s, 2000s, 2010s, 2020s, groans",
+    "prompt": "[instrumental pre-intro]\n[instrumental long intro]\n[post intro]\n\n[bridge]\n\n[Verse 1]\nNnnoooooooohh-ooooooooo-oooooooo-oooooooooooh day!\n\n[bridge]\n\n[pre-outro]\n[outro]\n[post-outro]",
+    "edited_clip_id": "00000000-0000-0000-0000-000000000000",
+    "type": "gen",
+    "duration": 167.32,
+    "refund_credits": false,
+    "stream": true,
+    "has_vocal": false,
+    "can_publish_with_vocal": true,
+    "make_instrumental": false,
+    "control_sliders": {
+     "audio_weight": 0.85
+    },
+    "cover_clip_id": "00000000-0000-0000-0000-000000000000",
+    "vox_render_mode": "strict",
+    "video_upload_width": 720,
+    "video_upload_height": 1280,
+    "task": "cover",
+    "can_remix": true,
+    "is_remix": true,
+    "priority": 10,
+    "has_stem": false,
+    "video_is_stale": false,
+    "uses_latest_model": false,
+    "model_badges": {
+     "songcard": {
+      "display_name": "CUSTOM",
+      "light": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      },
+      "dark": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      }
+     },
+     "songrow": {
+      "display_name": "CUSTOM",
+      "light": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      },
+      "dark": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      }
+     }
+    },
+    "secondary_badges": [
+     {
+      "display_name": "COVER",
+      "light": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      },
+      "dark": {
+       "text_color": "A3A3A3",
+       "background_color": "00000000",
+       "border_color": "00000000"
+      }
+     }
+    ],
+    "is_mumble": false
+   },
+   "user_id": "994165eb-5b04-487f-bed9-d2f9b7bf4035",
+   "display_name": "Hodge Mann",
+   "handle": "hodgemann",
+   "is_handle_updated": true,
+   "avatar_image_url": "https://cdn1.suno.ai/53a1818a.webp",
+   "is_trashed": false,
+   "is_hidden": false,
+   "created_at": "2026-07-17T09:01:13.182Z",
+   "updated_at": "2026-07-20T11:40:02.100Z",
+   "is_pinned": true,
+   "is_public": true,
+   "is_persona_root": false,
+   "albums": [],
+   "explicit": false,
+   "comment_count": 0,
+   "flag_count": 0,
+   "display_tags": "gothic, post-punk, psychedelic",
+   "is_contest_clip": false,
+   "has_hook": false,
+   "batch_index": 0,
+   "action_config": {
+    "actions": [
+     {
+      "action_type": "add_to_playlist",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "like_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "share_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "dislike_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "report_song",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remove_from_playlist",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "play_next",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "add_to_queue",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "playback",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_extend",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_cover",
+      "disabled": false,
+      "visible": true
+     },
+     {
+      "action_type": "remix_reuse_style",
+      "disabled": false,
+      "visible": true
+     }
+    ]
+   }
+  }
+ }
+}

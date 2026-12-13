@@ -6,3 +6,4 @@ __pycache__/
 credentials
 *credentials*
 *.wav
+!suno-crawl/fixtures/*.json

@@ -6,16 +6,17 @@ The scraper needs no API key. The uploader's password stays in a credentials fil
 
 ## Harvest a public catalog
 
-`suno-crawl/suno_crawl.py` reads a creator id from `https://suno.com/@<handle>` and pages `POST https://studio-api.prod.suno.com/api/unified/feed`. It is anonymous. It records metadata for the public catalog. It does not download song files. It sleeps 1 second between pages and keeps going until the catalog ends. Pass `--max-pages N` only to stop early. `--page-size` defaults to 50, which is as large as that endpoint accepts.
+`suno-crawl/suno_crawl.py` reads a creator id from `https://suno.com/@<handle>` and pages `POST https://studio-api.prod.suno.com/api/unified/feed`. It is anonymous. It records metadata for the public catalog. It does not download song files. It also records every comment and reply on each song. Between requests it pauses a random 0.9 to 1.3 seconds, and it keeps going until the catalog ends. Pass `--max-pages N` only to stop early. `--page-size` defaults to 50, which is as large as that endpoint accepts.
 
 `--handle` is required. There is no default creator.
 
 ```bash
 python3 suno-crawl/suno_crawl.py --handle <handle>
-python3 suno-crawl/suno_crawl.py --handle <handle> --out /tmp/catalog.json --page-size 50
+python3 suno-crawl/verify_harvest.py suno-<handle>-<YYYYMMDD>.json --live
+python3 suno-crawl/make_viewer.py suno-<handle>-<YYYYMMDD>.json [--matches matches.tsv --wav-dir /path/to/wavs]
 ```
 
-The default output is `suno-<handle>-<YYYYMMDD>.json` in the current directory. An existing file is never replaced; a repeat run writes `_2`, `_3`, and so on. The JSON has three sections. `creator` holds the handle, user id, avatar URL and banner URL. `crawl` holds when the crawl ran and whether it reached the end of the catalog. `songs` holds one record per song, with `lyrics` kept apart from the simple-mode `generation.description_prompt` and still covers kept apart from the cover video. It is catalog metadata only. Suno does not serve those songs as plain audio files to an anonymous client.
+The default output is `suno-<handle>-<YYYYMMDD>.json` in the current directory. An existing file is never replaced; a repeat run writes `_2`, `_3`, and so on. The JSON has three sections. `creator` holds the handle, user id, avatar URL and banner URL. `crawl` holds when the crawl ran and whether it reached the end of the catalog and fetched every comment. `songs` holds one record per song: the complete lyrics, the creator's caption, the short style text and the full style prompt, still covers apart from the cover video, counts, and comments with their replies. It is catalog metadata only. `verify_harvest.py` checks a scrape, and `make_viewer.py` turns it into one HTML page to browse, with playable WAVs when you pass a matches file. Suno does not serve those songs as plain audio files to an anonymous client.
 
 Details are in [suno-crawl/README.md](suno-crawl/README.md).
 
@@ -38,7 +39,7 @@ python3 aethr-post/aethr_post.py post /path/to/track.wav --title "Track title"
 python3 aethr-post/aethr_post.py post /path/to/track.wav --harvest suno-<handle>-<date>.json --dry-run
 ```
 
-`--harvest` links the two tools. The uploader finds the harvest song whose title matches the post, or the one named by `--suno-id`. It uploads that song's still cover image through the site's own image upload and sends the song's `lyrics` to the track's `lyrics` field. The scraper keeps lyrics apart from the simple-mode description prompt, and the description is never sent as lyrics. The cover video is never used. The harvest holds metadata and image URLs only. The WAV you post is your own file, and neither tool downloads Suno audio. If nothing matches, or there is no still image or no lyrics, the post goes on with a gradient cover and no lyrics, and the program says which of these happened.
+`--harvest` links the two tools. The uploader finds the harvest song whose title matches the post, or the one named by `--suno-id`. It uploads that song's still cover image through the site's own image upload and sends the song's `lyrics` to the track's `lyrics` field. The scraper keeps lyrics apart from the creator's caption and the style prompt, and neither is sent as lyrics. The cover video is never used. The harvest holds metadata and image URLs only. The WAV you post is your own file, and neither tool downloads Suno audio. If no song has the post's title, or the song has no still image or no lyrics, the post goes on with a gradient cover and no lyrics, and the program says which of these happened. A `--suno-id` that is not in the harvest, or a title shared by several songs, stops the post before anything is sent.
 
 The site's public Supabase URL and publishable client key are in `aethr_post.py`, from the site's own app bundle, so the tool can sign in. The password is not in this repository.
 

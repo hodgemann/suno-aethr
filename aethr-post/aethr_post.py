@@ -47,7 +47,7 @@ SB = "https://vvklgktmdbyjkxhonniq.supabase.co"
 SITE = "https://aethrmusik.com"
 PUBLISHABLE = "sb_publishable_XbcuDczh4v7ZClT0fvz0xQ_JfrhC1rL"
 SENTINEL = "Uploaded for a radio show."
-HARVEST_FORMAT = 2  # suno_crawl.py FORMAT
+HARVEST_FORMAT = 3  # suno_crawl.py FORMAT
 # The site refuses cover images over 10 MB (Fy in the app bundle).
 SITE_IMAGE_MAX = 10 * 1024 * 1024
 UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
@@ -87,7 +87,8 @@ def read_config():
     return cfg
 
 
-def http(method, url, body=None, headers=None):
+def http(method, url, body=None, headers=None, on_error=None):
+    """JSON request. On an HTTP error, run on_error() first, then exit."""
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method)
     req.add_header("apikey", PUBLISHABLE)
@@ -102,6 +103,8 @@ def http(method, url, body=None, headers=None):
             detail = json.loads(raw)
         except ValueError:
             detail = raw.decode(errors="replace")
+        if on_error:
+            on_error()
         die(f"{method} {url} -> {exc.code}: {detail}")
     return json.loads(raw) if raw else None
 
@@ -188,6 +191,8 @@ def match_song(songs, title, suno_id=None):
         hits = [s for s in songs if str(s.get("id") or "").lower() == want]
         if not hits:
             die(f"Suno id {want} is not in the harvest")
+        if len(hits) > 1:
+            die(f"Suno id {want} appears {len(hits)} times in the harvest")
         return hits[0], f"Suno id {want}"
     hits = [s for s in songs if norm_title(s.get("title")) == norm_title(title)]
     if len(hits) > 1:
@@ -232,20 +237,26 @@ def sniff_image(data):
 
 
 def fetch_still(url):
-    """(bytes, mime) for a still image, or (None, reason)."""
+    """(bytes, mime) for a still image, or (None, reason).
+
+    Only http(s) links are fetched. Reading stops one byte past the site's
+    cover limit, so an oversized file is refused without being downloaded.
+    """
+    if not re.match(r"https?://", url, re.I):
+        return None, f"not a web link: {url}"
     req = urllib.request.Request(url)
     req.add_header("User-Agent", UA)
     try:
         with urllib.request.urlopen(req, timeout=120) as resp:
-            data = resp.read()
+            data = resp.read(SITE_IMAGE_MAX + 1)
     except (urllib.error.URLError, OSError) as exc:
         return None, f"download failed: {exc}"
+    if len(data) > SITE_IMAGE_MAX:
+        return None, (f"the image is over {SITE_IMAGE_MAX} bytes, the "
+                      "site's cover limit")
     mime = sniff_image(data)
     if not mime:
         return None, "the file is not a JPEG, PNG, or WebP still image"
-    if len(data) > SITE_IMAGE_MAX:
-        return None, (f"the image is {len(data)} bytes; the site takes "
-                      f"covers up to {SITE_IMAGE_MAX} bytes")
     return data, mime
 
 
@@ -402,6 +413,12 @@ def cmd_post(tok, uid, path, title, publish, dry, harvest=None,
         die("release insert returned nothing")
     rel_id = rel[0]["id"]
 
+    def remove_release():
+        http("DELETE",
+             f"{SB}/rest/v1/releases?id=eq.{rel_id}&artist_id=eq.{uid}",
+             headers=bearer(tok))
+        print("sentinel release removed", file=sys.stderr)
+
     trk = http("POST", f"{SB}/rest/v1/tracks",
                {"release_id": rel_id, "title": title, "slug": slug,
                 "artist_id": uid, "artist_name": ARTIST,
@@ -413,11 +430,11 @@ def cmd_post(tok, uid, path, title, publish, dry, harvest=None,
                 "source_audio_mime": mime, "transcoding_status": "ready",
                 "duration": duration, "track_number": 1, "tags": [],
                 "visibility": "private"},
-               headers={**bearer(tok), "Prefer": "return=representation"})
+               headers={**bearer(tok), "Prefer": "return=representation"},
+               on_error=remove_release)
     if not trk:
-        http("DELETE", f"{SB}/rest/v1/releases?id=eq.{rel_id}&artist_id=eq.{uid}",
-             headers=bearer(tok))
-        die("track insert returned nothing; sentinel release removed")
+        remove_release()
+        die("track insert returned nothing")
     trk_id = trk[0]["id"]
     print(f"track inserted: {trk_id} (private)")
 
