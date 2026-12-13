@@ -90,7 +90,9 @@ The page stores long lyrics (about 1,000 characters and up) in a separate text b
 
 `make_viewer.py HARVEST.json` writes `HARVEST.html` next to it: one file, no server. Run it again after changing the matches file and it rebuilds that same page, so the page you have open picks up the change on reload. It replaces only a page it made itself. Any other file at that path is kept, and the page goes to `HARVEST_2.html`. It shows the creator header, a searchable and sortable grid of songs, and a page per song with the cover (the animated cover plays when there is one), Styles as Suno shows them (short text, "More" for the full prompt and excluded styles), the caption, the full lyrics, the details, and every comment with its replies, names, handles and times. Covers load from Suno's image servers when the page is opened.
 
-![The viewer grid: creator header, search, filters, and a card per song](../docs/viewer-example.png)
+![The viewer grid: creator header, search, filters, and a card per song](../docs/viewer-example.jpg)
+
+*The page make_viewer.py creates from a harvest — one self-contained HTML file, opened in a browser.*
 
 `--matches FILE.tsv` adds playable music. Each line is `<audio path or filename><TAB><Suno song id or URL>`. A bare filename is joined to `--wav-dir`. The audio files are never opened, listed or checked when the page is made, and every player loads nothing until you press play, so opening the page does not touch the drive they are on. Links are relative to the page, so they keep working when the page is opened through another path, for example from Windows through `\\wsl.localhost`.
 
