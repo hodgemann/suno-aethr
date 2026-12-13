@@ -4,6 +4,11 @@ One version for the whole repository, `MAJOR.MINOR.PATCH`, shown by each program
 
 The harvest file carries its own `format` number. It changes only when the JSON layout changes.
 
+## 0.8.0
+
+- `aethr_post.py post` accepts the audio formats the site's own upload map takes: mp3, wav/wave, m4a/m4b/mp4, aac, flac, ogg/oga/opus. The MIME type and the uploaded object's extension follow the file, as the site's flow does; aiff and webm are not in the site's upload map. Duration is read from the file itself (WAV header, MP3 frames with the Xing/Info/VBRI frame count when present, FLAC STREAMINFO, Ogg granule position, MP4 mvhd, ADTS frame count), standard library only. An unsupported ending stops before login. Map checked against `App-DT_O5O0W.js` on 2026-12-13.
+- The viewer pairs any audio file, not only WAV: the docs, help and the player's error message say audio; `--wav-dir` keeps its name.
+
 ## 0.7.1
 
 - `aethr_post.py` accepts `-h` and `--help`: it prints the usage and exits 0, like the other three programs, without reading credentials or logging in.

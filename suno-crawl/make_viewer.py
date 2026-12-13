@@ -3,16 +3,16 @@
 
 The page shows the creator, a searchable grid of songs, and a page per song
 with its cover (and cover video), style, caption, full lyrics, and every
-comment with its replies. With --matches, songs that have a matching WAV can
-be played from the page.
+comment with its replies. With --matches, songs that have a matching audio
+file can be played from the page.
 
 Usage:
     make_viewer.py HARVEST.json [--out PAGE.html]
                    [--matches MATCHES.tsv] [--wav-dir DIR]
 
---matches takes lines of  <wav path or filename><TAB><Suno song id or URL>
+--matches takes lines of  <audio path or filename><TAB><Suno song id or URL>
 (# starts a comment). A bare
-filename is joined to --wav-dir. WAV files are never opened, listed or
+filename is joined to --wav-dir. Audio files are never opened, listed or
 checked here: their paths are written into the page, and every player loads
 nothing until play is pressed. Links are relative to the page, so they keep
 working when the page is opened through another path.
@@ -31,7 +31,7 @@ import sys
 import tempfile
 import urllib.parse
 
-__version__ = "0.7.1"
+__version__ = "0.8.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location(
     "suno_crawl", os.path.join(HERE, "suno_crawl.py"))
@@ -51,7 +51,7 @@ def read_matches(path, wav_dir):
             if not line.strip() or line.lstrip().startswith("#"):
                 continue
             if "\t" not in line:
-                sys.exit(f"error: {path}:{n}: expected <wav><TAB><song id>")
+                sys.exit(f"error: {path}:{n}: expected <audio><TAB><song id>")
             wav, ref = line.split("\t", 1)
             found = ID_RE.search(ref)
             if not found:
@@ -142,8 +142,8 @@ def main():
                     version=f"%(prog)s {__version__}")
     ap.add_argument("harvest")
     ap.add_argument("--out", help="page path (default: <harvest>.html)")
-    ap.add_argument("--matches", help="TSV of <wav><TAB><song id>")
-    ap.add_argument("--wav-dir", help="folder for bare WAV filenames")
+    ap.add_argument("--matches", help="TSV of <audio><TAB><song id>")
+    ap.add_argument("--wav-dir", help="folder for bare audio filenames")
     args = ap.parse_args()
     with open(args.harvest, encoding="utf-8") as fh:
         data = json.load(fh)
@@ -479,7 +479,7 @@ A.onended = () => step(1);
 A.ontimeupdate = () => { $("pCur").textContent = dur(A.currentTime);
   if (A.duration) { $("pDur").textContent = dur(A.duration); $("pSeek").value = A.currentTime / A.duration * 1000; } };
 $("pSeek").oninput = e => { if (A.duration) A.currentTime = e.target.value / 1000 * A.duration; };
-A.onerror = () => { $("pErr").textContent = "This WAV could not be opened from here."; };
+A.onerror = () => { $("pErr").textContent = "This audio file could not be opened from here."; };
 
 render(); route();
 </script>

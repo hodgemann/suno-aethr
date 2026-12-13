@@ -25,7 +25,7 @@ import re
 import sys
 import urllib.request
 
-__version__ = "0.7.1"
+__version__ = "0.8.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location(
     "suno_crawl", os.path.join(HERE, "suno_crawl.py"))

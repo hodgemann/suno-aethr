@@ -208,6 +208,21 @@ class DryRun(unittest.TestCase):
         self.assertIn("lyrics would be sent", out)
         self.assertNotIn(".mp4", out)  # temp dir names never hold "."
 
+    def test_dry_run_mp3_names_and_types_the_object(self):
+        p = os.path.join(self.tmp.name, "song.mp3")
+        with open(p, "wb") as fh:
+            fh.write(bytes.fromhex("fffb9000") + b"\0" * 413)
+        out = io.StringIO()
+        boom = mock.Mock(side_effect=AssertionError("network used"))
+        with mock.patch.object(M.urllib.request, "urlopen", boom), \
+                contextlib.redirect_stdout(out):
+            M.cmd_post("tok", "uid", p, "song", False, True)
+        boom.assert_not_called()
+        text = out.getvalue()
+        self.assertIn("mime=audio/mpeg", text)
+        self.assertIn(".mp3", text)
+        self.assertIn("duration=0:00", text)
+
     def test_dry_run_without_match(self):
         out = self.run_post(self.harvest, "Something Else")
         self.assertIn("suno match: none", out)
@@ -853,6 +868,150 @@ class Rows(unittest.TestCase):
         with mock.patch.object(M, "http", lambda *a, **k: pages.pop(0)):
             rows = M.fetch_all_rows("tok", "https://x/rest?a=1")
         self.assertEqual(len(rows), 2001)
+
+
+class AudioFormats(unittest.TestCase):
+    """Synthetic files, one per format the site's upload map accepts."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def put(self, name, data):
+        p = os.path.join(self.tmp.name, name)
+        with open(p, "wb") as fh:
+            fh.write(data)
+        return p
+
+    def mp3_frame(self):
+        return bytes.fromhex("fffb9000") + b"\0" * 413
+
+    def xing_frame(self, frames):
+        body = bytearray(b"\0" * 413)
+        body[32:36] = b"Xing"
+        body[36:40] = (1).to_bytes(4, "big")
+        body[40:44] = frames.to_bytes(4, "big")
+        return bytes.fromhex("fffb9000") + bytes(body)
+
+    def ogg_page(self, serial, seq, granule, packet, bos=False):
+        hdr = (b"OggS" + bytes([0, 2 if bos else 0]) +
+               granule.to_bytes(8, "little", signed=True) +
+               serial.to_bytes(4, "little") + seq.to_bytes(4, "little") +
+               b"\0\0\0\0" + bytes([1, len(packet)]))
+        return hdr + packet
+
+    def test_format_map(self):
+        cases = {"a.mp3": ("audio/mpeg", "mp3"),
+                 "a.wav": ("audio/wav", "wav"),
+                 "a.WAVE": ("audio/wav", "wav"),
+                 "a.m4a": ("audio/mp4", "m4a"),
+                 "a.m4b": ("audio/mp4", "m4a"),
+                 "a.mp4": ("audio/mp4", "m4a"),
+                 "a.aac": ("audio/aac", "aac"),
+                 "a.flac": ("audio/flac", "flac"),
+                 "a.ogg": ("audio/ogg", "ogg"),
+                 "a.oga": ("audio/ogg", "ogg"),
+                 "a.opus": ("audio/ogg", "ogg")}
+        for name, want in cases.items():
+            self.assertEqual(M.audio_format(name), want, name)
+
+    def test_unsupported_format_stops(self):
+        for name in ("a.aiff", "a.webm", "a.txt", "a"):
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                with self.assertRaises(SystemExit):
+                    M.audio_format(name)
+            self.assertIn("unsupported audio format", err.getvalue())
+            self.assertIn("nothing was sent", err.getvalue())
+
+    def test_unsupported_stops_before_login(self):
+        p = self.put("a.xyz", b"data")
+        calls = []
+        err = io.StringIO()
+        with mock.patch.object(M, "read_config",
+                               lambda: calls.append("config")), \
+                mock.patch.object(M, "login",
+                                  lambda c: calls.append("login")), \
+                mock.patch.object(M.sys, "argv",
+                                  ["aethr_post.py", "post", p]), \
+                contextlib.redirect_stderr(err):
+            with self.assertRaises(SystemExit):
+                M.main()
+        self.assertEqual(calls, [])
+        self.assertIn("unsupported audio format", err.getvalue())
+
+    def test_wav_duration(self):
+        p = os.path.join(self.tmp.name, "a.wav")
+        with wave.open(p, "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(8000)
+            wf.writeframes(b"\0\0" * 8000)
+        self.assertEqual(M.audio_duration(p, "audio/wav"), "0:01")
+
+    def test_mp3_cbr_duration(self):
+        p = self.put("a.mp3", self.mp3_frame() * 100)
+        self.assertEqual(M.audio_duration(p, "audio/mpeg"), "0:02")
+
+    def test_mp3_xing_frame_count_wins(self):
+        p = self.put("a.mp3", self.xing_frame(200) + self.mp3_frame())
+        self.assertEqual(M.audio_duration(p, "audio/mpeg"), "0:05")
+
+    def test_mp3_id3v2_is_skipped(self):
+        tag = b"ID3" + bytes([3, 0, 0, 0, 0, 0, 100]) + b"\0" * 100
+        p = self.put("a.mp3", tag + self.mp3_frame() * 100)
+        self.assertEqual(M.audio_duration(p, "audio/mpeg"), "0:02")
+
+    def test_flac_duration(self):
+        v = (44100 << 44) | (1 << 41) | (15 << 36) | 132300
+        si = ((4096).to_bytes(2, "big") * 2 + b"\0" * 6 +
+              v.to_bytes(8, "big") + b"\0" * 16)
+        p = self.put("a.flac", b"fLaC" + bytes([0, 0, 0, 34]) + si)
+        self.assertEqual(M.audio_duration(p, "audio/flac"), "0:03")
+
+    def test_ogg_opus_duration(self):
+        head = (b"OpusHead" + bytes([1, 2]) +
+                (312).to_bytes(2, "little") +
+                (48000).to_bytes(4, "little") + b"\0\0\0")
+        data = (self.ogg_page(7, 0, 0, head, bos=True) +
+                self.ogg_page(7, 1, 96312, b"\0" * 10))
+        p = self.put("a.opus", data)
+        self.assertEqual(M.audio_duration(p, "audio/ogg"), "0:02")
+
+    def test_ogg_vorbis_duration(self):
+        ident = b"\x01vorbis" + b"\0" * 4 + bytes([2]) + \
+            (44100).to_bytes(4, "little") + b"\0" * 15
+        data = (self.ogg_page(7, 0, 0, ident, bos=True) +
+                self.ogg_page(7, 1, 88200, b"\0" * 10))
+        p = self.put("a.ogg", data)
+        self.assertEqual(M.audio_duration(p, "audio/ogg"), "0:02")
+
+    def test_m4a_duration(self):
+        mvhd = (b"\0" * 4 + (0).to_bytes(4, "big") * 2 +
+                (1000).to_bytes(4, "big") + (2500).to_bytes(4, "big") +
+                b"\0" * 80)
+        mvhd_box = (8 + len(mvhd)).to_bytes(4, "big") + b"mvhd" + mvhd
+        moov = (8 + len(mvhd_box)).to_bytes(4, "big") + b"moov" + mvhd_box
+        ftyp = (24).to_bytes(4, "big") + b"ftyp" + b"M4A " + \
+            (0).to_bytes(4, "big") + b"M4A mp42"
+        p = self.put("a.m4a", ftyp + moov)
+        self.assertEqual(M.audio_duration(p, "audio/mp4"), "0:02")
+
+    def test_aac_duration(self):
+        frame = bytes.fromhex("fff150800c9ffc") + b"\0" * 93
+        p = self.put("a.aac", frame * 50)
+        self.assertEqual(M.audio_duration(p, "audio/aac"), "0:01")
+
+    def test_broken_file_stops_with_a_message(self):
+        p = self.put("a.mp3", b"not audio at all")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            with self.assertRaises(SystemExit):
+                M.audio_duration(p, "audio/mpeg")
+        self.assertIn("cannot read duration", err.getvalue())
+        self.assertIn("nothing was sent", err.getvalue())
 
 
 if __name__ == "__main__":

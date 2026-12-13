@@ -2,10 +2,12 @@
 
 Posts tracks to <https://aethrmusik.com> by the site's own upload flow. Standard library only. No browser automation.
 
+Audio formats: mp3, wav/wave, m4a/m4b/mp4, aac, flac, ogg/oga/opus — the MIME types the site's own upload map accepts (`App-DT_O5O0W.js`, read 2026-12-13). The uploaded object is named and typed by the file's format, as the site's flow does. aiff and webm are known to the site but are not in its upload map. Duration is read from the file itself: WAV header, MP3 frames (the Xing/Info/VBRI frame count when present), FLAC STREAMINFO, Ogg granule position, MP4 mvhd, ADTS frame count. An unsupported ending stops before login.
+
 The flow mirrors the site's app:
 
 1. `POST {supabase}/auth/v1/token?grant_type=password` returns an access token and user id.
-2. `POST https://aethrmusik.com/api/create-r2-upload` with `{fileName, contentType, size, kind: "audio"}` and the bearer token returns `{uploadUrl, publicUrl}`. The program PUTs the WAV bytes to `uploadUrl`.
+2. `POST https://aethrmusik.com/api/create-r2-upload` with `{fileName, contentType, size, kind: "audio"}` and the bearer token returns `{uploadUrl, publicUrl}`. The program PUTs the audio bytes to `uploadUrl`.
 3. Insert a private `releases` row. `description` is the site's marker `"Uploaded for a radio show."`, `release_type` is `"single"`, and `visibility` is `"private"`.
 4. Insert a `tracks` row: release id, title, slug, artist id, artist name, cover gradient, audio URL (also stored as the streaming and source URLs), source MIME, `transcoding_status: "ready"`, duration (`M:SS`), `track_number: 1`, empty tags, `visibility: "private"`.
 5. `--publish` only: PATCH `visibility` to `"public"` on the release and the track.
@@ -17,7 +19,7 @@ With `--harvest`, a cover step runs before step 2, and both inserts can carry mo
 - Cover: the matched song's still image is uploaded by the site's own cover flow. That is `POST /api/create-r2-upload` with `{kind: "image", folder: "covers", fileName, contentType, size, moderationImage}`, where `moderationImage` is the image as a data URL, followed by a PUT of the bytes. The returned `publicUrl` goes into `cover_image_url` on the release and on the track. `cover_gradient` is still set, as the site sets it too.
 - Lyrics: the harvest song's `lyrics` field goes into the track's `lyrics` column, as it is. The site's Edit Track form writes that column, and the track page shows it.
 
-These field names and calls were checked against the current app bundle on 2026-12-13 (`App-D4O4OjNJ.js`, `EditTrackModal-BFQoX-rj.js`, `TrackDetailView-zKT50yEt.js`).
+These field names and calls were checked against the app bundle on 2026-12-13 (`App-DT_O5O0W.js` for the upload flow and the audio map; `EditTrackModal-BFQoX-rj.js` and `TrackDetailView-zKT50yEt.js` for the lyrics column).
 
 The Supabase URL and the `sb_publishable_` client key in `aethr_post.py` are the site's public browser configuration, taken from the site's own app bundle. They stay in the program so a checkout can sign in. They are not a password.
 
@@ -39,6 +41,7 @@ All three are required. The password never belongs in this repository or in a co
 python3 aethr_post.py list
 python3 aethr_post.py private
 python3 aethr_post.py post /path/to/track.wav --dry-run
+python3 aethr_post.py post /path/to/track.mp3 --dry-run
 python3 aethr_post.py post /path/to/track.wav [--title "Track title"] [--publish]
 python3 aethr_post.py post /path/to/track.wav --harvest suno-<handle>-<date>.json --dry-run
 python3 aethr_post.py post /path/to/track.wav --harvest suno.json [--suno-id <id-or-suno-url>]
@@ -64,7 +67,7 @@ python3 aethr_post.py --help
 
 Every word on the command line is checked before the credentials file is read or anything is sent. An unknown option (such as a misspelt `--dry-run`), an option without its value, a file that does not exist, `--title` or `--suno-id` with several files or tracks, `attach` without `--harvest`, or extra words after `list` or `private`, stops the program with a message. Nothing is uploaded.
 
-The WAV folder is whatever path you pass. The program reads that file and does not modify it. Duration comes from the WAV header (`wave` in the standard library).
+The audio file is whatever path you pass. The program reads that file and does not modify it. Duration comes from the file itself, per format (see the format list above).
 
 `cover_gradient` is a CSS gradient chosen from a small palette. The site draws gradient covers when no image is uploaded. Without a harvest cover, `cover_image_url` is left unset.
 
@@ -114,7 +117,7 @@ python3 aethr_post.py attach <track-id> --harvest suno.json [--suno-id <id-or-su
 - Errors: a failed login prints the HTTP status and the server's message, never the password. A login answer without an access token prints only its field names, since it can carry a refresh token.
 - TLS certificates are checked by Python's default context.
 
-Network timeouts: 120 s for each request to the site and for the cover download, 600 s for the WAV upload.
+Network timeouts: 120 s for each request to the site and for the cover download, 600 s for the audio upload.
 
 Not implemented: multi-track releases, cover upload from a local image file, un-publish, and delete. The site UI remains the place for those.
 

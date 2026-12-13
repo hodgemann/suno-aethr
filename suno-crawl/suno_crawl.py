@@ -35,7 +35,7 @@ import time
 import urllib.parse
 import urllib.request
 
-__version__ = "0.7.1"
+__version__ = "0.8.0"
 FORMAT = 3
 
 API = "https://studio-api.prod.suno.com"

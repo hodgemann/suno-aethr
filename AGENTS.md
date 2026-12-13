@@ -10,7 +10,7 @@ Two small command-line tools, Python standard library only.
 |---|---|
 | `suno-crawl/suno_crawl.py` | Scrapes one public Suno creator catalog, anonymously, into one JSON file (format 3): songs, lyrics, styles, covers, counts, comments and replies. Metadata only; it never downloads song audio. |
 | `suno-crawl/verify_harvest.py` | Checks a harvest offline. `--live` also compares every song's lyrics with the song's own record on its Suno page. |
-| `suno-crawl/make_viewer.py` | Writes one self-contained HTML page for browsing a harvest. `--matches` (TSV `<wav><TAB><suno id>`) and `--wav-dir` make songs playable from local WAVs. |
+| `suno-crawl/make_viewer.py` | Writes one self-contained HTML page for browsing a harvest. `--matches` (TSV `<audio><TAB><suno id>`) and `--wav-dir` make songs playable from local audio files. |
 | `aethr-post/aethr_post.py` | Posts tracks to aethrmusik.com by the site's own upload flow. `--harvest` / `--suno-id` add the matched Suno song's still cover and its lyrics; `attach` adds them to a track already on the site. |
 | `scripts/check.sh` | Runs every check: compiles every `.py`, runs both test suites, and optionally verifies harvests. |
 
@@ -100,7 +100,7 @@ The tests never use the network except a local `127.0.0.1` server for the redire
    | Harvest JSON | A dated record that takes a while to make: never overwritten. A new crawl takes the next free name (`_2`, `_3`, ...) via `suno_crawl.create_new()`. |
    | Matches TSV | The user's pairings: add or change lines when the user asks. |
    | Viewer HTML | Built from the harvest and matches: rebuilt in place. `make_viewer.py` replaces only a page it made; any other file at that path is kept. |
-   | WAVs | The user's audio: read, never modified. |
+   | Audio files | The user's audio: read, never modified. |
 3. **No caps or limits nobody asked for.** No song cap, page cap, slug chop, track-list cap, title truncation or `[:N]` on data. Paging runs until the server says it is done. The only limits are security and being a good client of Suno and AethrMusik, and each is named in the code and README where it applies: Suno's handle rule (3 to 40 letters, digits or `_`, checked before any request), Suno's page size of at most 50, the 10 replies the song page asks for at a time, the random pause, AethrMusik's 10 MB cover limit, and https-only covers and upload addresses. The network timeouts are 90 s (Suno), and 120 s and 600 s (AethrMusik requests and the WAV upload).
 4. **Never upload a video as an image.** The cover comes only from `art.cover_image_large_url` / `art.cover_image_url`, never from `cover_video_url` or `media.*`, and its bytes must sniff as JPEG, PNG or WebP.
 5. **Never store a caption or style prompt as lyrics.** `tracks.lyrics` gets the harvest's `lyrics` field unchanged, or nothing.
