@@ -40,6 +40,7 @@ import string
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import wave
 
@@ -70,6 +71,43 @@ def die(msg, code=1):
     sys.exit(code)
 
 
+def origin(url):
+    parts = urllib.parse.urlsplit(url)
+    port = parts.port or {"http": 80, "https": 443}.get(parts.scheme)
+    return parts.scheme, (parts.hostname or "").lower(), port
+
+
+class SafeRedirect(urllib.request.HTTPRedirectHandler):
+    """urllib's redirects, with two changes. A redirect never leaves https
+    (urllib alone follows https to http or ftp). A redirect to another
+    origin drops the bearer token and the apikey header, which urllib
+    alone copies to any host, as browsers do."""
+    PRIVATE = ("authorization", "apikey")
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is None:
+            return None
+        if (urllib.parse.urlsplit(req.full_url).scheme == "https"
+                and urllib.parse.urlsplit(newurl).scheme != "https"):
+            raise urllib.error.HTTPError(
+                req.full_url, code,
+                f"{msg} - redirect from https to {newurl} refused",
+                headers, fp)
+        if origin(newurl) != origin(req.full_url):
+            new.headers = {k: v for k, v in new.headers.items()
+                           if k.lower() not in self.PRIVATE}
+        return new
+
+
+# Every urlopen in this program goes through SafeRedirect.
+urllib.request.install_opener(urllib.request.build_opener(SafeRedirect))
+
+
+def https_url(url):
+    return isinstance(url, str) and url.lower().startswith("https://")
+
+
 def read_config():
     path = os.path.expanduser("~/.config/aethrmusik/credentials")
     if not os.path.exists(path):
@@ -82,6 +120,9 @@ def read_config():
                 continue
             key, _, value = line.partition("=")
             cfg[key.strip()] = value.strip()
+    if os.name == "posix" and os.stat(path).st_mode & 0o077:
+        print(f"warning: {path} can be read by other users; "
+              f"chmod 600 {path}", file=sys.stderr)
     if not cfg.get("email") or not cfg.get("password") or not cfg.get("artist_name"):
         die(f"{path} needs email, password, and artist_name")
     return cfg
@@ -115,7 +156,9 @@ def login(cfg):
                 {"Content-Type": "application/json"})
     tok = sess.get("access_token")
     if not tok:
-        die(f"login returned no access_token: {sess}")
+        # Name the fields only: the reply can hold a refresh token.
+        fields = ", ".join(sorted(sess)) if isinstance(sess, dict) else sess
+        die(f"login returned no access_token (fields: {fields or 'none'})")
     return tok, sess["user"]["id"]
 
 
@@ -152,15 +195,29 @@ def wav_duration(path):
 def fetch_all_rows(tok, url):
     """Read every row. Each request is one page; a full page means keep going."""
     rows = []
+    seen = set()
     offset = 0
     page = 1000
     while True:
         chunk = http("GET", f"{url}&limit={page}&offset={offset}",
                      headers=bearer(tok)) or []
+        ids = {row.get("id") for row in chunk}
+        if chunk and ids <= seen:
+            # The server sent the same rows again: stop rather than loop.
+            die(f"the server repeated rows at offset {offset}; stopping")
+        seen |= ids
         rows.extend(chunk)
         if len(chunk) < page:
             return rows
         offset += len(chunk)
+
+
+def upload_reply(up):
+    """What create-r2-upload answered, for an error message. The uploadUrl
+    is a signed address anyone could write to, so only the keys are shown."""
+    if not isinstance(up, dict):
+        return repr(up)
+    return "fields: " + (", ".join(sorted(up)) or "none")
 
 
 def norm_title(title):
@@ -239,11 +296,13 @@ def sniff_image(data):
 def fetch_still(url):
     """(bytes, mime) for a still image, or (None, reason).
 
-    Only http(s) links are fetched. Reading stops one byte past the site's
-    cover limit, so an oversized file is refused without being downloaded.
+    Only https links are fetched: the image is posted publicly under the
+    artist's name, so it must not come over plain http, where anyone on the
+    way can swap it. Reading stops one byte past the site's cover limit, so
+    an oversized file is refused without being downloaded.
     """
-    if not re.match(r"https?://", url, re.I):
-        return None, f"not a web link: {url}"
+    if not https_url(url):
+        return None, f"not an https link: {url}"
     req = urllib.request.Request(url)
     req.add_header("User-Agent", UA)
     try:
@@ -285,8 +344,9 @@ def upload_cover(tok, uid, data, mime):
         return None, f"create-r2-upload (image) -> {exc.code}: {body}"
     except (urllib.error.URLError, OSError, ValueError) as exc:
         return None, f"create-r2-upload (image) failed: {exc}"
-    if not up.get("uploadUrl") or not up.get("publicUrl"):
-        return None, f"create-r2-upload gave no uploadUrl/publicUrl: {up}"
+    if not https_url(up.get("uploadUrl")) or not https_url(up.get("publicUrl")):
+        return None, ("create-r2-upload gave no https uploadUrl/publicUrl "
+                      f"({upload_reply(up)})")
     put = urllib.request.Request(up["uploadUrl"], data=data, method="PUT")
     put.add_header("Content-Type", mime)
     try:
@@ -387,8 +447,9 @@ def cmd_post(tok, uid, path, title, publish, dry, harvest=None,
               {"fileName": obj, "contentType": mime, "size": size,
                "kind": "audio"},
               headers=bearer(tok))
-    if not up.get("uploadUrl") or not up.get("publicUrl"):
-        die(f"create-r2-upload gave no uploadUrl/publicUrl: {up}")
+    if not https_url(up.get("uploadUrl")) or not https_url(up.get("publicUrl")):
+        die("create-r2-upload gave no https uploadUrl/publicUrl "
+            f"({upload_reply(up)})")
     with open(path, "rb") as fh:
         audio = fh.read()
     req = urllib.request.Request(up["uploadUrl"], data=audio, method="PUT")
@@ -482,63 +543,76 @@ def cmd_publish(tok, uid, ident):
 
 
 ARTIST = ""
+USAGE = ("usage: aethr_post.py list | private | publish <id-or-title> | "
+         "post <file> [--title T] [--publish] [--dry-run] "
+         "[--harvest suno.json [--suno-id ID]]")
+
+
+def parse_args(args):
+    """(command, options). Every word is checked before anything is sent:
+    an unknown option, such as a misspelt --dry-run, stops the program
+    instead of being skipped."""
+    if not args:
+        die(USAGE)
+    cmd, rest = args[0], args[1:]
+    if cmd in ("list", "private"):
+        if rest:
+            die(f"{cmd} takes no arguments, got {' '.join(rest)!r}")
+        return cmd, {}
+    if cmd == "publish":
+        if len(rest) != 1:
+            die("publish needs exactly one track id or exact title "
+                "(quote a title with spaces)")
+        return cmd, {"ident": rest[0]}
+    if cmd != "post":
+        die(f"unknown command {cmd!r}\n{USAGE}")
+    opts = {"title": None, "harvest": None, "suno_id": None,
+            "publish": False, "dry": False, "path": None}
+    values = {"--title": "title", "--harvest": "harvest",
+              "--suno-id": "suno_id"}
+    i = 0
+    while i < len(rest):
+        word = rest[i]
+        if word in values:
+            if i + 1 >= len(rest):
+                die(f"{word} needs a value")
+            opts[values[word]] = rest[i + 1]
+            i += 2
+            continue
+        if word == "--publish":
+            opts["publish"] = True
+        elif word == "--dry-run":
+            opts["dry"] = True
+        elif word.startswith("-"):
+            die(f"unknown option {word!r}; nothing was sent\n{USAGE}")
+        elif opts["path"] is None:
+            opts["path"] = word
+        else:
+            die(f"post takes one file; also got {word!r}; nothing was sent")
+        i += 1
+    if not opts["path"]:
+        die("post needs a file path")
+    if opts["suno_id"] and not opts["harvest"]:
+        die("--suno-id needs --harvest")
+    return cmd, opts
+
 
 def main():
     global ARTIST
-    args = sys.argv[1:]
-    if not args:
-        die("usage: aethr_post.py list | private | publish <id-or-title> | "
-            "post <file> [--title T] [--publish] [--dry-run] "
-            "[--harvest suno.json [--suno-id ID]]")
+    cmd, opts = parse_args(sys.argv[1:])
     cfg = read_config()
     ARTIST = cfg["artist_name"]
-    cmd = args[0]
     tok, uid = login(cfg)
     if cmd == "list":
         cmd_list(tok, uid)
-        return
-    if cmd == "private":
+    elif cmd == "private":
         cmd_private(tok, uid)
-        return
-    if cmd == "publish":
-        if len(args) < 2:
-            die("publish needs a track id or exact title")
-        cmd_publish(tok, uid, args[1])
-        return
-    if cmd != "post":
-        die(f"unknown command {cmd!r}")
-    rest = args[1:]
-    title = harvest = suno_id = None
-    publish = dry = False
-    path = None
-    i = 0
-    while i < len(rest):
-        if rest[i] in ("--harvest", "--suno-id"):
-            if i + 1 >= len(rest):
-                die(f"{rest[i]} needs a value")
-            if rest[i] == "--harvest":
-                harvest = rest[i + 1]
-            else:
-                suno_id = rest[i + 1]
-            i += 2
-            continue
-        if rest[i] == "--title" and i + 1 < len(rest):
-            title = rest[i + 1]
-            i += 2
-            continue
-        if rest[i] == "--publish":
-            publish = True
-        elif rest[i] == "--dry-run":
-            dry = True
-        elif path is None:
-            path = rest[i]
-        i += 1
-    if not path:
-        die("post needs a file path")
-    if suno_id and not harvest:
-        die("--suno-id needs --harvest")
-    cmd_post(tok, uid, path, title or clean_title(path), publish, dry,
-             harvest, suno_id)
+    elif cmd == "publish":
+        cmd_publish(tok, uid, opts["ident"])
+    else:
+        cmd_post(tok, uid, opts["path"],
+                 opts["title"] or clean_title(opts["path"]), opts["publish"],
+                 opts["dry"], opts["harvest"], opts["suno_id"])
 
 
 if __name__ == "__main__":

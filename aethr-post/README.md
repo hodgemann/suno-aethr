@@ -29,7 +29,7 @@ password=
 artist_name=
 ```
 
-All three are required. The password never belongs in this repository or in a command line. Fill the file directly.
+All three are required. The password never belongs in this repository or in a command line. Fill the file directly. If other users can read the file, the program prints a warning with the `chmod 600` to run; it still runs.
 
 ## Usage
 
@@ -50,7 +50,9 @@ python3 aethr_post.py publish <id-or-title>
 - `--dry-run` prints what would be sent and does not upload or insert. With `--harvest` it also prints the matched song, the cover URL it would upload, and whether lyrics would be sent. It does not download the cover.
 - `--harvest PATH` takes a JSON written by `suno-crawl/suno_crawl.py`. That JSON is catalog metadata only. Neither program downloads Suno audio, and the WAV you post is your own file. See *Cover art and lyrics from a Suno harvest* below.
 - `--suno-id ID` picks the harvest song by its Suno id (or its `https://suno.com/song/<id>` URL) instead of by title. It needs `--harvest`.
-- `publish <id-or-title>` sets an existing private track, and its release, to public. Ids come from `private`.
+- `publish <id-or-title>` sets an existing private track, and its release, to public. Ids come from `private`. Quote a title that has spaces.
+
+Every word on the command line is checked before the credentials file is read or anything is sent. An unknown option, such as a misspelt `--dry-run`, a second file after `post`, an option without its value, or extra words after `list`, `private` or `publish <id-or-title>`, stops the program with a message. Nothing is uploaded.
 
 The WAV folder is whatever path you pass. The program reads that file and does not modify it. Duration comes from the WAV header (`wave` in the standard library).
 
@@ -63,7 +65,7 @@ A post without `--harvest` works exactly as before: gradient cover, no lyrics, e
 With `--harvest`, the post looks for its song in the harvest:
 
 - **Match.** A song matches when its title equals the title the post will use. That is `--title`, or the filename with trailing `+` markers stripped. Case and repeated spaces are ignored. `--suno-id` matches by id instead. Suno often makes two songs with the same title. When more than one matches, the program stops before sending anything, lists their ids, and asks for `--suno-id`. An id that is not in the harvest, or that appears more than once, also stops it.
-- **Cover.** The program uses the still image, `art.cover_image_large_url`, or else `art.cover_image_url`. It never uses `art.cover_video_url` or `media.video_url`, and it skips any URL that ends in a video extension. Only an `http(s)` link is downloaded. The image must be a JPEG, PNG, or WebP of at most 10 MB, which is the site's own cover limit; reading stops just past that limit, so a larger file is refused without downloading it all. It is uploaded as it is, without resizing.
+- **Cover.** The program uses the still image, `art.cover_image_large_url`, or else `art.cover_image_url`. It never uses `art.cover_video_url` or `media.video_url`, and it skips any URL that ends in a video extension. Only an `https` link is downloaded: the image is posted publicly under your name, so it must not travel over plain `http`, where anyone on the way could swap it. Every cover in a Suno harvest is `https`. The image must be a JPEG, PNG, or WebP of at most 10 MB, which is the site's own cover limit; reading stops just past that limit, so a larger file is refused without downloading it all. It is uploaded as it is, without resizing.
 - **Lyrics.** The scraper records Suno's lyrics as `lyrics`, apart from the creator's `caption` and the style prompt. The uploader sends `lyrics` unchanged whenever it is not empty, and never sends the caption or the style.
 - **Harvest format.** The uploader reads harvests in `format` 3, the layout that `suno_crawl.py` writes now. For an older harvest it says so, does not match, and posts with a gradient cover and no lyrics. Re-run the scraper to use it. A harvest marked `complete: false` is still used, and the program prints the reason the crawl stopped.
 
@@ -76,6 +78,15 @@ The program prints which of these happened:
 - `cover: not used, ...`: the download failed, the file was not a still image, or the site refused it (HTTP 422 from its image check). The post goes on with the gradient.
 
 If the track insert fails, by an error status or an empty answer, the sentinel release is deleted.
+
+## Network safety
+
+- Redirects: a redirect from an `https` address is followed only to another `https` address. A redirect to another host drops the bearer token and the `apikey` header, as a browser does; Python's `urllib` alone would send them to any host it is redirected to.
+- Upload addresses: the `uploadUrl` and `publicUrl` that `create-r2-upload` returns must be `https`. Otherwise the cover is skipped (gradient cover), or the post stops before the WAV is sent.
+- The signed `uploadUrl` is never printed: when `create-r2-upload` answers something unusable, the error names only the fields it held.
+- `list`, `private` and `publish` stop with an error if the server sends the same rows again, instead of paging forever.
+- Errors: a failed login prints the HTTP status and the server's message, never the password. A login answer without an access token prints only its field names, since it can carry a refresh token.
+- TLS certificates are checked by Python's default context.
 
 Network timeouts: 120 s for each request to the site and for the cover download, 600 s for the WAV upload.
 

@@ -19,7 +19,7 @@ python3 make_viewer.py suno-<handle>-<YYYYMMDD>.json --matches matches.tsv --wav
 
 `--handle` is required. There is no default creator. Other options: `--out PATH`, `--page-size N` (1 to 50, default 50, Suno's maximum), `--max-pages N` to stop early, and `--user-id UUID` if the profile page gives the wrong id.
 
-The default output is `suno-<handle>-<YYYYMMDD>.json` in the current directory. An existing file is never replaced: a second run writes `..._2.json`, then `..._3.json`, and the program prints the name it used. The same holds for the viewer's HTML page.
+The default output is `suno-<handle>-<YYYYMMDD>.json` in the current directory. An existing file is never replaced: a second run writes `..._2.json`, then `..._3.json`, and the program prints the name it used. The name is claimed when the file is created, so two runs finishing at the same moment get different names and neither loses its work. The same holds for the viewer's HTML page.
 
 Between requests the scraper pauses a random 0.9 to 1.3 seconds, so the gaps are not all the same.
 
@@ -35,7 +35,7 @@ Between requests the scraper pauses a random 0.9 to 1.3 seconds, so the gaps are
 ```
 
 - `creator.banner_url` is the profile banner, which Suno calls `cover_photo_url`.
-- `crawl.complete` is true only when the feed reported the end of the catalog. A failed page or a `--max-pages` stop records `complete: false` with the reason. A song whose comments could not be fetched has `comments: null` and `comments_error`, and is counted in `comment_failures`. Either failure makes the scraper exit with status 1 after writing the file.
+- `crawl.complete` is true only when the feed reported the end of the catalog. A failed page, a feed cursor that repeats, or a `--max-pages` stop records `complete: false` with the reason. A song whose comments could not be fetched has `comments: null` and `comments_error`, and is counted in `comment_failures`. Either failure makes the scraper exit with status 1 after writing the file.
 
 ## Song record
 
@@ -92,6 +92,8 @@ The page stores long lyrics (about 1,000 characters and up) in a separate text b
 
 `--matches FILE.tsv` adds playable music. Each line is `<wav path or filename><TAB><Suno song id or URL>`, as in `suno-confirmed-matches.tsv`. A bare filename is joined to `--wav-dir`. The WAV files are never opened, listed or checked when the page is made, and every player loads nothing until you press play, so opening the page does not touch the drive the WAVs are on. Links are relative to the page, so they work from a Linux browser and from Windows through `\\wsl.localhost`.
 
+The page treats the harvest as untrusted text. The data is embedded as JSON with every `<` escaped, so it cannot close its `<script>` tag. All text goes in with `textContent`, never as HTML. Image, video and "Open on Suno" links are used only when they start with `http://` or `https://`, so `javascript:` and `data:` links are dropped. WAV links are percent-encoded relative paths.
+
 ## Tests
 
 No network, from this directory:
@@ -104,7 +106,8 @@ python3 -m unittest -v test_suno_crawl test_verify_harvest test_make_viewer
 
 ## Caveats
 
-- Each request times out after 90 seconds. A failed comment request is recorded on that song, and a failed feed page ends the crawl as incomplete. If Suno ever repeats a paging cursor, that song's comments are recorded as failed instead of looping.
+- Each request times out after 90 seconds. A failed comment request is recorded on that song, and a failed feed page ends the crawl as incomplete. If Suno ever repeats a paging cursor, that song's comments are recorded as failed instead of looping. A repeated feed cursor ends the crawl as incomplete, and the songs read so far are written.
+- Song and comment ids are URL-quoted as one path segment, so an id from the API or from a harvest file cannot steer a request to another path on Suno's host.
 
 - The endpoints are Suno's internal client API. They are undocumented and can change without notice. If one breaks, re-check the song page's network calls.
 - Public catalog only. Private songs, unlisted songs, and library-only fields are out of scope.

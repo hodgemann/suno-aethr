@@ -265,5 +265,58 @@ class FreePath(unittest.TestCase):
             self.assertEqual(M.free_path(p), os.path.join(d, "suno-x_3.json"))
 
 
+class Security(unittest.TestCase):
+    def test_output_name_taken_meanwhile_moves_on(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "suno-x.json")
+            real = M.free_path
+            calls = []
+
+            def racing(path):
+                got = real(path)
+                if not calls:
+                    open(got, "w").close()  # another run takes the name now
+                calls.append(got)
+                return got
+            with mock.patch.object(M, "free_path", racing):
+                fh, out = M.create_new(p)
+            with fh:
+                fh.write("new")
+            self.assertEqual(out, os.path.join(d, "suno-x_2.json"))
+            with open(p) as other:
+                self.assertEqual(other.read(), "")
+
+    def test_repeating_feed_cursor_stops_incomplete(self):
+        calls = []
+
+        def fake(body):
+            calls.append(body.get("cursor"))
+            if len(calls) > 5:
+                raise AssertionError("still paging")
+            return {"feed": {"items": [{"content_item": {
+                "id": f"s{len(calls)}", "handle": "example"}}],
+                "next_cursor": "same"}}
+        with mock.patch.object(M, "http_json", fake), \
+                mock.patch.object(M, "pause"), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            songs, pages, complete, why = M.harvest("example", "uid", 1, None)
+        self.assertEqual((len(songs), pages, complete), (2, 2, False))
+        self.assertIn("cursor repeated", why)
+
+    def test_ids_stay_one_path_segment(self):
+        urls = []
+        with mock.patch.object(M, "http_get",
+                               lambda u: urls.append(u) or {}), \
+                mock.patch.object(M, "pause"):
+            M.fetch_comments("../../api/x?y=1#")
+            M.fetch_replies({"id": "../r?z", "num_replies": 1})
+        self.assertEqual(urls[0], M.API + "/api/gen/..%2F..%2Fapi%2Fx%3Fy%3D1%23"
+                         "/comments")
+        self.assertTrue(urls[1].startswith(
+            M.API + "/api/comment/..%2Fr%3Fz/replies?"))
+        self.assertEqual(M.segment("plain-id_1.x"), "plain-id_1.x")
+
+
 if __name__ == "__main__":
     unittest.main()

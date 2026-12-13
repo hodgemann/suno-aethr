@@ -70,7 +70,7 @@ def audio_link(wav, page_dir):
 
 def build(data, matches, page_dir):
     songs = data.get("songs") or []
-    known = {s.get("id", "").lower() for s in songs}
+    known = {(s.get("id") or "").lower() for s in songs}
     for song in songs:
         wavs = matches.get((song.get("id") or "").lower(), [])
         song["audio"] = [{"name": os.path.basename(w),
@@ -81,8 +81,10 @@ def build(data, matches, page_dir):
     # only occur inside strings, where \u003c reads back as "<".
     payload = payload.replace("<", "\\u003c")
     title = f"@{(data.get('creator') or {}).get('handle', '')} · song archive"
-    page = (TEMPLATE.replace("__TITLE__", html_escape(title))
-                    .replace("__DATA__", payload))
+    # One pass, so text from the harvest is never searched for markers.
+    fill = {"__TITLE__": html_escape(title), "__DATA__": payload}
+    page = re.sub(r"__TITLE__|__DATA__", lambda m: fill[m.group(0)],
+                  TEMPLATE)
     return page, unknown
 
 
@@ -108,9 +110,9 @@ def main():
     out = args.out or os.path.splitext(args.harvest)[0] + ".html"
     parent = os.path.dirname(os.path.abspath(out))
     os.makedirs(parent, exist_ok=True)
-    out = crawl.free_path(out)
     page, unknown = build(data, matches, parent)
-    with open(out, "x", encoding="utf-8") as fh:
+    fh, out = crawl.create_new(out, encoding="utf-8")
+    with fh:
         fh.write(page)
     playable = sum(1 for s in data["songs"] if s["audio"])
     print(f"{len(data['songs'])} songs, {playable} playable -> {out}")
@@ -257,7 +259,7 @@ const commentTotal = s => comments(s).reduce((n, c) => n + 1 + (c.replies||[]).l
 // Header
 const C = D.creator || {}, R = D.crawl || {};
 if (safeUrl(C.banner_url)) $("hero").style.backgroundImage =
-  `url("${safeUrl(C.banner_url).replace(/["\\\n\r]/g, encodeURIComponent)}")`;
+  `url("${safeUrl(C.banner_url).replace(/["\\\n\r\f]/g, encodeURIComponent)}")`;
 if (safeUrl(C.avatar_url)) $("avatar").src = safeUrl(C.avatar_url); else $("avatar").hidden = true;
 $("handle").textContent = "@" + (C.handle || "");
 const meta = $("meta");

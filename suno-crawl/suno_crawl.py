@@ -73,8 +73,14 @@ def clean_url(url):
     return url.replace("\\/", "/").replace("\\u0026", "&")
 
 
+def segment(value):
+    """value as one URL path segment: "/", "?", "#" and ".." cannot steer
+    the request to another path on the host."""
+    return urllib.parse.quote(str(value), safe="")
+
+
 def fetch_profile(handle):
-    req = urllib.request.Request(PROFILE.format(handle=handle))
+    req = urllib.request.Request(PROFILE.format(handle=segment(handle)))
     req.add_header("User-Agent", UA)
     return urllib.request.urlopen(req, timeout=90).read().decode(
         "utf-8", "replace")
@@ -246,7 +252,8 @@ def fetch_replies(comment):
         if token:
             query["cursor"] = token
         pause()
-        data = http_get(REPLIES.format(comment_id=comment["id"]) + "?"
+        data = http_get(REPLIES.format(comment_id=segment(comment["id"]))
+                        + "?"
                         + urllib.parse.urlencode(query))
         replies.extend(data.get("replies") or [])
         token = data.get("replyContinuationToken")
@@ -266,7 +273,7 @@ def fetch_comments(clip_id):
     cursor = None
     seen = set()
     while True:
-        url = COMMENTS.format(clip_id=clip_id)
+        url = COMMENTS.format(clip_id=segment(clip_id))
         if cursor:
             url += "?" + urllib.parse.urlencode({"cursor": cursor})
         pause()
@@ -316,6 +323,7 @@ def harvest(handle, user_id, page_size, max_pages):
     """(songs, pages, complete, stopped_reason)."""
     songs = []
     cursor = None
+    seen = set()
     page = 0
     while True:
         if max_pages is not None and page >= max_pages:
@@ -347,6 +355,12 @@ def harvest(handle, user_id, page_size, max_pages):
         cursor = feed.get("next_cursor")
         if not items or not cursor:
             return songs, page, True, None
+        if cursor in seen:
+            # The feed is going round in a circle: stop instead of asking
+            # forever, and keep what was read as an incomplete catalog.
+            print(f"page {page}: cursor repeated; stopping", file=sys.stderr)
+            return songs, page, False, f"feed cursor repeated after page {page}"
+        seen.add(cursor)
         pause()
 
 
@@ -359,6 +373,19 @@ def free_path(path):
     while os.path.exists(f"{stem}_{n}{ext}"):
         n += 1
     return f"{stem}_{n}{ext}"
+
+
+def create_new(path, **open_args):
+    """(file opened for writing, its path). Like free_path, but the name is
+    claimed by the open itself (mode "x"), so a file another run creates
+    in the meantime is never replaced, and this run moves on to the next
+    free name instead of failing after its work is done."""
+    while True:
+        path = free_path(path)
+        try:
+            return open(path, "x", **open_args), path
+        except FileExistsError:
+            continue
 
 
 def main():
@@ -406,8 +433,8 @@ def main():
     parent = os.path.dirname(out)
     if parent:
         os.makedirs(parent, exist_ok=True)
-    out = free_path(out)
-    with open(out, "x") as fh:
+    fh, out = create_new(out)
+    with fh:
         json.dump({"format": FORMAT,
                    "creator": {"handle": args.handle, "user_id": user_id,
                                "avatar_url": avatar, "banner_url": banner},

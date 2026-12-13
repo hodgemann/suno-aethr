@@ -170,7 +170,8 @@ def check_live(data):
     for n, song in enumerate(songs, 1):
         if n > 1:
             crawl.pause()
-        req = urllib.request.Request(SONG_PAGE.format(id=song["id"]))
+        req = urllib.request.Request(
+            SONG_PAGE.format(id=crawl.segment(song["id"])))
         req.add_header("User-Agent", crawl.UA)
         try:
             with urllib.request.urlopen(req, timeout=90) as resp:

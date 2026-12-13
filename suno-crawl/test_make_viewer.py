@@ -2,12 +2,15 @@
 
 Run from this directory:  python3 -m unittest -v test_make_viewer
 """
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import re
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPEC = importlib.util.spec_from_file_location(
@@ -68,6 +71,43 @@ class Build(unittest.TestCase):
             self.data(), {SID: ["/w/a.wav"], other: ["/w/b.wav"]}, "/w")
         self.assertIn('"audio": [{"name": "a.wav", "src": "a.wav"}]', page)
         self.assertEqual(unknown, [other])
+
+
+class Security(unittest.TestCase):
+    def test_harvest_text_is_never_read_as_a_marker(self):
+        data = {"format": 3, "creator": {"handle": "__DATA__</title>"},
+                "songs": [{"id": SID, "title": "__TITLE__"}]}
+        page, _ = V.build(data, {}, "/tmp")
+        title = page.split("<title>", 1)[1].split("</title>", 1)[0]
+        self.assertEqual(title, "@__DATA__&lt;/title&gt; · song archive")
+        self.assertEqual(page.count("<title>"), 1)
+        script = page.split('id="data">', 1)[1].split("</script>", 1)[0]
+        self.assertEqual(json.loads(script)["songs"][0]["title"], "__TITLE__")
+
+    def test_song_with_null_id_still_builds(self):
+        page, unknown = V.build({"creator": {}, "songs": [{"id": None}]},
+                                {}, "/tmp")
+        self.assertIn('"songs"', page)
+        self.assertEqual(unknown, [])
+
+    def test_page_name_taken_meanwhile_is_not_replaced(self):
+        with tempfile.TemporaryDirectory() as d:
+            harvest = os.path.join(d, "h.json")
+            with open(harvest, "w") as fh:
+                json.dump({"format": 3, "creator": {}, "songs": []}, fh)
+            real = V.crawl.free_path
+
+            def racing(path):
+                got = real(path)
+                if not os.path.exists(got) and got.endswith("h.html"):
+                    open(got, "w").close()
+                return got
+            with mock.patch.object(V.crawl, "free_path", racing), \
+                    mock.patch.object(V.sys, "argv", ["v", harvest]), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                V.main()
+            self.assertEqual(os.path.getsize(os.path.join(d, "h.html")), 0)
+            self.assertTrue(os.path.getsize(os.path.join(d, "h_2.html")))
 
 
 if __name__ == "__main__":

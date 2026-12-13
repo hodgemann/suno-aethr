@@ -3,11 +3,13 @@
 Run from this directory:  python3 -m unittest -v test_aethr_post
 """
 import contextlib
+import http.server
 import importlib.util
 import io
 import json
 import os
 import tempfile
+import threading
 import unittest
 import wave
 from unittest import mock
@@ -84,12 +86,14 @@ class Fixes(unittest.TestCase):
                 contextlib.redirect_stderr(io.StringIO()):
             M.match_song([song(), song(title="Other")], "x", ID_A)
 
-    def test_only_web_links_are_fetched(self):
+    def test_only_https_links_are_fetched(self):
         boom = mock.Mock(side_effect=AssertionError("opened"))
         with mock.patch.object(M.urllib.request, "urlopen", boom):
-            data, why = M.fetch_still("file:///etc/passwd")
-        self.assertIsNone(data)
-        self.assertIn("not a web link", why)
+            for url in ("file:///etc/passwd", "ftp://cdn.example/a.jpeg",
+                        "http://cdn.example/a.jpeg"):
+                data, why = M.fetch_still(url)
+                self.assertIsNone(data)
+                self.assertIn("not an https link", why)
         boom.assert_not_called()
 
     def test_oversized_cover_is_not_read_whole(self):
@@ -330,6 +334,239 @@ class LivePathPayloads(DryRun):
         self.assertNotIn("cover_image_url", rows["releases"])
         self.assertNotIn("cover_image_url", rows["tracks"])
         self.assertEqual(rows["tracks"]["lyrics"], LYRICS)
+
+
+def serve(handler):
+    """A local HTTP server on a free port, in a thread."""
+    srv = http.server.HTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
+
+class Quiet(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+class Arguments(unittest.TestCase):
+    """Every word is checked before the credentials are read or sent."""
+
+    def run_main(self, *argv):
+        calls = []
+        err = io.StringIO()
+        with mock.patch.object(M, "read_config",
+                               lambda: calls.append("config") or
+                               {"artist_name": "x"}), \
+                mock.patch.object(M, "login",
+                                  lambda cfg: calls.append("login") or
+                                  ("tok", "uid")), \
+                mock.patch.object(M, "cmd_post",
+                                  lambda *a: calls.append(("post", a))), \
+                mock.patch.object(M.sys, "argv", ["aethr_post.py", *argv]), \
+                contextlib.redirect_stderr(err):
+            try:
+                M.main()
+            except SystemExit:
+                calls.append("exit")
+        return calls, err.getvalue()
+
+    def test_misspelt_dry_run_stops_before_login(self):
+        for typo in ("--dryrun", "--dry_run", "-n", "--Dry-run"):
+            calls, err = self.run_main("post", "a.wav", typo)
+            self.assertEqual(calls, ["exit"], typo)
+            self.assertIn("unknown option", err)
+            self.assertIn("nothing was sent", err)
+
+    def test_second_file_stops(self):
+        calls, err = self.run_main("post", "a.wav", "b.wav")
+        self.assertEqual(calls, ["exit"])
+        self.assertIn("one file", err)
+
+    def test_title_without_value_stops(self):
+        calls, err = self.run_main("post", "a.wav", "--title")
+        self.assertEqual(calls, ["exit"])
+        self.assertIn("--title needs a value", err)
+
+    def test_bad_command_and_extra_words_do_not_log_in(self):
+        for argv in (("bogus",), ("list", "x"), ("publish",),
+                     ("publish", "My", "Song")):
+            calls, _ = self.run_main(*argv)
+            self.assertEqual(calls, ["exit"], argv)
+
+    def test_good_post_line(self):
+        calls, _ = self.run_main("post", "a.wav", "--dry-run", "--title",
+                                 "T", "--harvest", "h.json", "--suno-id",
+                                 ID_A, "--publish")
+        self.assertEqual(calls[:2], ["config", "login"])
+        self.assertEqual(calls[2], ("post", ("tok", "uid", "a.wav", "T",
+                                             True, True, "h.json", ID_A)))
+
+
+class Redirects(unittest.TestCase):
+    def setUp(self):
+        self.got = got = {}
+
+        class Other(Quiet):
+            def do_GET(self):
+                got["auth"] = self.headers.get("Authorization")
+                got["apikey"] = self.headers.get("apikey")
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"[]")
+        self.other = serve(Other)
+        target = self.target = {}
+
+        class Site(Other):
+            def do_GET(self):
+                if self.path == "/landing":
+                    return Other.do_GET(self)
+                self.send_response(302)
+                self.send_header("Location", target["url"])
+                self.end_headers()
+        self.site = serve(Site)
+
+    def tearDown(self):
+        for srv in (self.site, self.other):
+            srv.shutdown()
+            srv.server_close()
+
+    def test_token_is_not_sent_to_another_host(self):
+        self.target["url"] = f"http://127.0.0.1:{self.other.server_port}/x"
+        M.http("GET", f"http://localhost:{self.site.server_port}/rest",
+               headers=M.bearer("SECRET-TOKEN"))
+        self.assertEqual(self.got, {"auth": None, "apikey": None})
+
+    def test_token_stays_on_the_same_origin(self):
+        self.target["url"] = "/landing"
+        M.http("GET", f"http://127.0.0.1:{self.site.server_port}/rest",
+               headers=M.bearer("SECRET-TOKEN"))
+        self.assertEqual(self.got["auth"], "Bearer SECRET-TOKEN")
+        self.assertEqual(self.got["apikey"], M.PUBLISHABLE)
+
+    def test_https_never_redirects_to_another_scheme(self):
+        req = M.urllib.request.Request("https://aethrmusik.com/api/x")
+        req.add_header("Authorization", "Bearer SECRET-TOKEN")
+        for url in ("http://aethrmusik.com/api/x", "ftp://example/x"):
+            with self.assertRaises(M.urllib.error.HTTPError):
+                M.SafeRedirect().redirect_request(
+                    req, io.BytesIO(), 302, "Found", {}, url)
+
+
+class Secrets(unittest.TestCase):
+    def test_failed_login_never_prints_the_password(self):
+        def refuse(req, timeout=None):
+            raise M.urllib.error.HTTPError(
+                req.full_url, 400, "x", {},
+                io.BytesIO(b'{"error":"invalid_grant"}'))
+        err = io.StringIO()
+        with mock.patch.object(M.urllib.request, "urlopen", refuse), \
+                contextlib.redirect_stderr(err):
+            with self.assertRaises(SystemExit):
+                M.login({"email": "e@example", "password": "PW-SECRET"})
+        self.assertIn("400", err.getvalue())
+        self.assertNotIn("PW-SECRET", err.getvalue())
+
+    def test_login_without_access_token_prints_field_names_only(self):
+        err = io.StringIO()
+        with mock.patch.object(M, "http", lambda *a, **k: {
+                "refresh_token": "RT-SECRET", "user": {}}), \
+                contextlib.redirect_stderr(err):
+            with self.assertRaises(SystemExit):
+                M.login({"email": "e", "password": "p"})
+        self.assertIn("refresh_token", err.getvalue())
+        self.assertNotIn("RT-SECRET", err.getvalue())
+
+    def test_credentials_readable_by_others_warns(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "credentials")
+            with open(path, "w") as fh:
+                fh.write("email=a\npassword=PW-SECRET\nartist_name=c\n")
+            for mode, warns in ((0o644, True), (0o600, False)):
+                os.chmod(path, mode)
+                err = io.StringIO()
+                with mock.patch.object(M.os.path, "expanduser",
+                                       lambda _: path), \
+                        contextlib.redirect_stderr(err):
+                    cfg = M.read_config()
+                self.assertEqual(cfg["artist_name"], "c")
+                self.assertEqual("chmod 600" in err.getvalue(), warns)
+                self.assertNotIn("PW-SECRET", err.getvalue())
+
+
+class UploadUrls(unittest.TestCase):
+    """An upload address that is not https is never used."""
+
+    setUp = DryRun.setUp
+    tearDown = DryRun.tearDown
+
+    def plain(self, req, timeout=None):
+        self.sent.append(req.full_url)
+        if req.full_url.endswith("create-r2-upload"):
+            return io.BytesIO(json.dumps({
+                "uploadUrl": "http://r2.example/put",
+                "publicUrl": "https://pub.example/x"}).encode())
+        raise AssertionError(f"unexpected {req.full_url}")
+
+    def test_cover_is_not_put_over_http(self):
+        self.sent = []
+        with mock.patch.object(M.urllib.request, "urlopen", self.plain):
+            url, why = M.upload_cover("tok", "uid", b"\xff\xd8\xffx",
+                                      "image/jpeg")
+        self.assertIsNone(url)
+        self.assertIn("https", why)
+        self.assertNotIn("http://r2.example/put", self.sent)
+        # The signed upload address is never printed.
+        self.assertNotIn("r2.example", why)
+        self.assertIn("uploadUrl", why)
+
+    def test_signed_upload_address_is_not_printed(self):
+        def signed(req, timeout=None):
+            return io.BytesIO(json.dumps({
+                "uploadUrl": "https://r2.example/put?X-Amz-Signature=SIG",
+                "publicUrl": "http://pub.example/x"}).encode())
+        err = io.StringIO()
+        with mock.patch.object(M.urllib.request, "urlopen", signed), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(err):
+            with self.assertRaises(SystemExit):
+                M.cmd_post("tok", "uid", self.wav, "T", False, False)
+        self.assertNotIn("SIG", err.getvalue())
+        self.assertIn("publicUrl", err.getvalue())
+
+
+    def test_audio_is_not_put_over_http(self):
+        self.sent = []
+        with mock.patch.object(M.urllib.request, "urlopen", self.plain), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                M.cmd_post("tok", "uid", self.wav, "T", False, False)
+        self.assertNotIn("http://r2.example/put", self.sent)
+
+
+
+class Rows(unittest.TestCase):
+    def test_repeated_pages_stop(self):
+        page = [{"id": f"t{i}"} for i in range(1000)]
+        calls = []
+
+        def same(*a, **k):
+            calls.append(1)
+            if len(calls) > 5:
+                raise AssertionError("still paging")
+            return page
+        with mock.patch.object(M, "http", same), \
+                contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                M.fetch_all_rows("tok", "https://x/rest?a=1")
+        self.assertEqual(len(calls), 2)
+
+    def test_full_pages_are_all_read(self):
+        pages = [[{"id": f"t{i}"} for i in range(n, n + 1000)]
+                 for n in (0, 1000)] + [[{"id": "last"}]]
+        with mock.patch.object(M, "http", lambda *a, **k: pages.pop(0)):
+            rows = M.fetch_all_rows("tok", "https://x/rest?a=1")
+        self.assertEqual(len(rows), 2001)
 
 
 if __name__ == "__main__":

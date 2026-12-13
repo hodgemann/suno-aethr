@@ -45,6 +45,16 @@ The site's public Supabase URL and publishable client key are in `aethr_post.py`
 
 Details are in [aethr-post/README.md](aethr-post/README.md).
 
+## Checks, and working on the code
+
+```bash
+scripts/check.sh                          # compile every .py and run both test suites, offline
+scripts/check.sh suno-<handle>-<date>.json # ... and verify that harvest, offline
+scripts/check.sh suno-<handle>-<date>.json --live   # ... and compare its lyrics with Suno
+```
+
+[AGENTS.md](AGENTS.md) holds the repository's rules and how to run every tool and test. Coding agents (Claude Code, Codex, Qwen Code, Grok Build) read it, and [CLAUDE.md](CLAUDE.md) includes it so Claude Code reads the same file.
+
 ## License
 
 Apache License, Version 2.0. See [LICENSE](LICENSE).

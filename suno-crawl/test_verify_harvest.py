@@ -2,11 +2,14 @@
 
 Run from this directory:  python3 -m unittest -v test_verify_harvest
 """
+import contextlib
 import copy
+import io
 import json
 import importlib.util
 import os
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPEC = importlib.util.spec_from_file_location(
@@ -131,6 +134,22 @@ class IsVideo(unittest.TestCase):
         self.assertTrue(V.is_video("https://cdn.example/v.mp4?x=1"))
         self.assertTrue(V.is_video("https://cdn.example/v.mp4#t=1"))
         self.assertFalse(V.is_video("https://cdn.example/a.jpeg"))
+
+
+class Security(unittest.TestCase):
+    def test_live_check_keeps_the_id_in_one_path_segment(self):
+        urls = []
+
+        def fake(req, timeout=None):
+            urls.append(req.full_url)
+            raise OSError("offline")
+        data = good()
+        data["songs"][0]["id"] = "../../api/x?y#"
+        with mock.patch.object(V.urllib.request, "urlopen", fake), \
+                contextlib.redirect_stdout(io.StringIO()):
+            problems = V.check_live(data)
+        self.assertEqual(urls, ["https://suno.com/song/..%2F..%2Fapi%2Fx%3Fy%23"])
+        self.assertEqual(len(problems), 1)
 
 
 if __name__ == "__main__":
