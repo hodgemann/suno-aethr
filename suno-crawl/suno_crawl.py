@@ -5,8 +5,9 @@ Source: suno.com's own client endpoint, verified anonymously 2026-12-11:
 POST https://studio-api.prod.suno.com/api/unified/feed with
 {feed_id:"user_songs", target_user_id:<uuid>, page_size:<=50,
  sort_by:"created_at", cursor:<next_cursor>} paginates the public catalog.
-The profile SSR page only renders the first 5 song cards, so the user_id is
-scraped from its embedded RSC payload.
+The profile SSR page only renders the first 5 song cards, so the user_id,
+avatar, and profile banner are scraped from its embedded RSC payload.
+Suno calls the banner cover_photo_url.
 
 Per song harvested: id, title, created_at, duration (seconds), style tags,
 negative tags, lyrics/prompt, cover URLs (full + video cover), video URL,
@@ -35,6 +36,65 @@ UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
 UUID_RE = re.compile(
     r"user_id.{0,6}?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-"
     r"[0-9a-f]{12})")
+AVATAR_RE = re.compile(r'"avatar_image_url"\s*:\s*"(https?://[^"\\]+)"')
+COVER_RE = re.compile(r'"cover_photo_url"\s*:\s*"(https?://[^"\\]+)"')
+
+
+def unescape_rsc(html):
+    return (html.replace("\\u0022", '"')
+                .replace('\\"', '"')
+                .replace("\\u0026", "&")
+                .replace("\\/", "/"))
+
+
+def clean_url(url):
+    return url.replace("\\/", "/").replace("\\u0026", "&")
+
+
+def fetch_profile(handle):
+    req = urllib.request.Request(PROFILE.format(handle=handle))
+    req.add_header("User-Agent", UA)
+    return urllib.request.urlopen(req, timeout=90).read().decode(
+        "utf-8", "replace")
+
+
+def user_id_from_html(html):
+    match = UUID_RE.search(html)
+    return match.group(1) if match else None
+
+
+def profile_images(html, handle):
+    """Avatar and profile banner for this handle.
+
+    Song cards repeat avatar_image_url. The banner is cover_photo_url, and
+    it appears on the profile record next to that same handle.
+    """
+    text = unescape_rsc(html)
+    needle = f'"handle":"{handle}"'.lower()
+    low = text.lower()
+    avatar = cover = None
+    start = 0
+    while True:
+        i = low.find(needle, start)
+        if i < 0:
+            break
+        window = text[i:i + 2000]
+        # Stay inside this object. Song cards sit nearby and repeat the
+        # avatar; the banner belongs only to the profile record.
+        brace = window.find("}")
+        if brace != -1:
+            window = window[:brace]
+        found_avatar = AVATAR_RE.search(window)
+        found_cover = COVER_RE.search(window)
+        if found_cover:
+            cover = clean_url(found_cover.group(1))
+            if found_avatar:
+                avatar = clean_url(found_avatar.group(1))
+            return avatar, cover
+        if avatar is None and found_avatar:
+            avatar = clean_url(found_avatar.group(1))
+        start = i + len(needle)
+    return avatar, cover
 
 
 def http_json(req_body):
@@ -44,17 +104,6 @@ def http_json(req_body):
     req.add_header("User-Agent", UA)
     with urllib.request.urlopen(req, timeout=90) as resp:
         return json.loads(resp.read())
-
-
-def scrape_user_id(handle):
-    req = urllib.request.Request(PROFILE.format(handle=handle))
-    req.add_header("User-Agent", UA)
-    html = urllib.request.urlopen(req, timeout=90).read().decode(
-        "utf-8", "replace")
-    match = UUID_RE.search(html)
-    if not match:
-        sys.exit(f"error: no user_id found on {PROFILE.format(handle=handle)}")
-    return match.group(1)
 
 
 def harvest(handle, user_id, page_size, max_pages):
@@ -121,8 +170,26 @@ def main():
     args = ap.parse_args()
     if args.page_size > 50:
         ap.error("page_size max is 50 (Suno rejects larger)")
-    user_id = args.user_id or scrape_user_id(args.handle)
+    profile_url = PROFILE.format(handle=args.handle)
+    html = None
+    try:
+        html = fetch_profile(args.handle)
+    except Exception as exc:
+        if not args.user_id:
+            sys.exit(f"error: {profile_url}: {exc}")
+        print(f"profile page: {exc}; continuing without images",
+              file=sys.stderr)
+    avatar = cover = None
+    page_user_id = None
+    if html is not None:
+        page_user_id = user_id_from_html(html)
+        avatar, cover = profile_images(html, args.handle)
+        if not page_user_id and not args.user_id:
+            sys.exit(f"error: no user_id found on {profile_url}")
+    user_id = args.user_id or page_user_id
     print(f"user_id: {user_id}")
+    print(f"avatar: {'found' if avatar else 'none'}")
+    print(f"banner: {'found' if cover else 'none'}")
     songs = harvest(args.handle, user_id, args.page_size, args.max_pages)
     out = args.out or (
         f"suno-{args.handle}-{time.strftime('%Y%m%d')}.json")
@@ -131,6 +198,8 @@ def main():
         os.makedirs(parent, exist_ok=True)
     with open(out, "w") as fh:
         json.dump({"handle": args.handle, "user_id": user_id,
+                   "avatar_image_url": avatar,
+                   "cover_photo_url": cover,
                    "crawled_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
                    "count": len(songs), "songs": songs}, fh, indent=1)
     print(f"wrote {len(songs)} songs -> {out}")

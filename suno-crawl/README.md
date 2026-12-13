@@ -14,11 +14,11 @@ python3 suno_crawl.py --handle <handle> --max-pages 40
 
 `--handle` is required. There is no default creator.
 
-The JSON is `{handle, user_id, crawled_at, count, songs:[...]}`. The default output file is `suno-<handle>-<YYYYMMDD>.json` in the current directory. Pass `--out` to choose another path. A later run that uses the same path replaces that file.
+The JSON is `{handle, user_id, avatar_image_url, cover_photo_url, crawled_at, count, songs:[...]}`. `avatar_image_url` is the creator's profile picture. `cover_photo_url` is the profile banner; that is Suno's name for it. Either is null when the profile page has no such image. The default output file is `suno-<handle>-<YYYYMMDD>.json` in the current directory. Pass `--out` to choose another path. A later run that uses the same path replaces that file.
 
 ## How it works
 
-- The profile page (`https://suno.com/@<handle>`) server-renders the first song cards only, so the script reads the creator's `user_id` (a UUID) from the profile's embedded payload.
+- The profile page (`https://suno.com/@<handle>`) server-renders the first song cards only, so the script reads the creator's `user_id` (a UUID), `avatar_image_url`, and `cover_photo_url` from the profile's embedded payload. The banner lives on the profile record beside that handle. Song cards repeat the avatar and do not carry the banner.
 - It then pages the catalog through Suno's own client endpoint, anonymously: `POST https://studio-api.prod.suno.com/api/unified/feed` with `{feed_id:"user_songs", target_user_id, page_size<=50, sort_by:"created_at", cursor}`. `next_cursor` drives pagination.
 - Per song it keeps: id, Suno URL, title, created_at, duration (seconds), display and full style tags, negative tags, lyrics or prompt text, cover URLs (`image_large_url`, base `image_url`, video cover), video URL, m4a stream URLs from `media_urls`, model name, remix and vocal flags, and play, upvote, and comment counts.
 - `audio_url` in the feed is the literal `/api/forbidden` string. Suno closed public MP3s. The stream URL lives in `media_urls`. Anonymous GETs of those URLs return bytes that are not a plain audio file, so they play inside Suno's own player. Do not expect a downloaded `media_urls` response to be a playable m4a.

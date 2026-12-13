@@ -15,7 +15,7 @@ python3 suno-crawl/suno_crawl.py --handle <handle>
 python3 suno-crawl/suno_crawl.py --handle <handle> --out /tmp/catalog.json --page-size 50
 ```
 
-The default output is `suno-<handle>-<YYYYMMDD>.json` in the current directory. The JSON is catalog metadata. Suno does not serve those songs as plain audio files to an anonymous client.
+The default output is `suno-<handle>-<YYYYMMDD>.json` in the current directory. The JSON is catalog metadata, plus the creator's avatar URL and profile banner URL (`cover_photo_url`). Suno does not serve those songs as plain audio files to an anonymous client.
 
 Details are in [suno-crawl/README.md](suno-crawl/README.md).
 
