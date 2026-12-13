@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+
+# Local runs: harvest JSON, match reports, upload plans, review pages, locks
+*.json
+*.html
+*.tsv
+*report*.md
+*plan*.md
+
+# Credential files and WAV copies
+credentials
+*credentials*
+*.wav
