@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Post WAVs to AethrMusik (https://aethrmusik.com).
+"""Post tracks to AethrMusik (https://aethrmusik.com).
 
 Mirrors the site's own upload flow, extracted from the app bundle
 (/assets/App-vULnTEaa.js) on 2026-12-10:

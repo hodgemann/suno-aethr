@@ -11,7 +11,7 @@ Two small command-line tools, Python standard library only.
 | `suno-crawl/suno_crawl.py` | Scrapes one public Suno creator catalog, anonymously, into one JSON file (format 3): songs, lyrics, styles, covers, counts, comments and replies. Metadata only; it never downloads song audio. |
 | `suno-crawl/verify_harvest.py` | Checks a harvest offline. `--live` also compares every song's lyrics with the song's own record on its Suno page. |
 | `suno-crawl/make_viewer.py` | Writes one self-contained HTML page for browsing a harvest. `--matches` (TSV `<wav><TAB><suno id>`) and `--wav-dir` make songs playable from local WAVs. |
-| `aethr-post/aethr_post.py` | Posts WAVs to aethrmusik.com by the site's own upload flow. `--harvest` / `--suno-id` add the matched Suno song's still cover and its lyrics; `attach` adds them to a track already on the site. |
+| `aethr-post/aethr_post.py` | Posts tracks to aethrmusik.com by the site's own upload flow. `--harvest` / `--suno-id` add the matched Suno song's still cover and its lyrics; `attach` adds them to a track already on the site. |
 | `scripts/check.sh` | Runs every check: compiles every `.py`, runs both test suites, and optionally verifies harvests. |
 
 Details: `README.md`, `suno-crawl/README.md`, `aethr-post/README.md`.

@@ -1,6 +1,6 @@
 # aethr-post
 
-Posts WAVs to <https://aethrmusik.com> by the site's own upload flow. Standard library only. No browser automation.
+Posts tracks to <https://aethrmusik.com> by the site's own upload flow. Standard library only. No browser automation.
 
 The flow mirrors the site's app:
 

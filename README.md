@@ -1,6 +1,6 @@
 # A public Suno catalog scraper and an AethrMusik uploader
 
-Two tools. One reads a public [Suno](https://suno.com) creator catalog. The other posts WAVs to [AethrMusik](https://aethrmusik.com). Both use only the Python standard library.
+Two tools. One reads a public [Suno](https://suno.com) creator catalog. The other posts tracks to [AethrMusik](https://aethrmusik.com). Both use only the Python standard library.
 
 The scraper needs no API key. The uploader's password stays in a credentials file outside this repository.
 
@@ -20,7 +20,7 @@ The default output is `suno-<handle>-<YYYYMMDD>.json` in the current directory. 
 
 Details are in [suno-crawl/README.md](suno-crawl/README.md).
 
-## Post WAVs to AethrMusik
+## Post tracks to AethrMusik
 
 `aethr-post/aethr_post.py` follows the site's own upload flow: one Supabase password grant, then for each file `POST /api/create-r2-upload`, a private release, and a private track. Pass `--publish` only when the track should become public. Without it, both rows stay private.
 
