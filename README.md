@@ -2,6 +2,8 @@
 
 Two tools. One reads a public [Suno](https://suno.com) creator catalog. The other posts tracks to [AethrMusik](https://aethrmusik.com). Both use only the Python standard library.
 
+![The viewer page make_viewer.py builds from a harvest: the creator header, search, filters, and a card per song](docs/viewer-example.png)
+
 The scraper needs no API key. The uploader's password stays in a credentials file outside this repository.
 
 ## Harvest a public catalog
