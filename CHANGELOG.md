@@ -17,17 +17,17 @@ The harvest file carries its own `format` number. It changes only when the JSON 
 - `AGENTS.md`: a "Common requests" section (pair a WAV with a song, post a WAV for a song, add Suno info to a posted track), a per-file rule in place of a blanket "never write" rule, and a versioning rule. Rules about one particular machine were removed.
 - Fix: a test could fail at random when a temporary folder name contained `mp4`.
 
-## 0.6.1 (1e57c92)
+## 0.6.1 (6360963)
 
 - The scraper checks a handle against Suno's rule (3 to 40 letters, digits or `_`) before any request, and `@name` is accepted.
 
-## 0.6.0 (3276234)
+## 0.6.0 (b44b7b9)
 
 - `AGENTS.md` and `CLAUDE.md` for coding agents, and `scripts/check.sh`, which runs every check.
 - Security: every word on `aethr_post.py`'s command line is checked before login, so a misspelt `--dry-run` no longer uploads for real. The bearer token is not sent to another host on a redirect, and https never redirects to http. Covers and upload addresses must be https. No refresh token or signed upload URL appears in error output. There is a warning for a credentials file that others can read.
 - The output name is claimed when the file is created, so two runs never lose each other's output. A repeated feed cursor ends the crawl as incomplete. Ids are quoted into URLs. The viewer fills its template in one pass.
 
-## 0.5.0 (a099ecf), harvest format 3
+## 0.5.0 (94964f7), harvest format 3
 
 - Comments and replies on every song; `verify_harvest.py` (offline and `--live`); `make_viewer.py`, an HTML viewer with optional playable WAVs.
 
