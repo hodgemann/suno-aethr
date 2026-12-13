@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""Duration-first 1:1 matcher between a local WAV repository and a
-harvested Suno catalog (suno_crawl.py output).
+"""Match a local WAV folder to a Suno harvest. The matcher still needs work.
+
+It guesses which file is which song, mostly from duration, and a person
+has to check the proposals by ear. It reads a local folder. It does not
+download audio from Suno. suno_crawl.py only supplies the catalog JSON.
 
 The workflow this mirrors: the user publishes a song on Suno, then
 downloads the track — so a downloaded WAV is content-identical to one

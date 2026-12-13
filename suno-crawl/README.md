@@ -36,7 +36,9 @@ The JSON is `{handle, user_id, crawled_at, count, songs:[...]}`. The default out
 
 ## wav_suno_match.py
 
-Finds local WAV files for songs in a `suno_crawl.py` harvest and writes a report, a song-first upload plan, and an interactive review page.
+This is the WAV crawler, and it still needs work. It does not fetch audio from Suno. It walks a local folder and guesses which file is which catalog song, mostly from duration. A matching title only raises confidence. Renames, duration piles, and weak file dates are normal, and a proposal can still be the wrong file. The rules further down are the current noise filters, not a finished matcher. Check the report by ear. The unit tests use synthetic songs. They do not stand in for a catalog full of collisions.
+
+It writes a report, a song-first upload plan, and an interactive review page. A filled radio on that page is your decision, and the matcher does not see it until `review_locks.py` turns the export into TSV locks. `--copy-dir` deletes copied WAVs that later fall out of the keep set. `--no-cull` leaves them in place and still writes the list.
 
 ```bash
 python3 wav_suno_match.py --wav-dir /path/to/wavs \
@@ -120,7 +122,7 @@ From this directory:
 python3 -m unittest -v
 ```
 
-Standard library only. The tests build their own fixtures in temporary directories. They do not read a harvest, a WAV folder, or a previous results file.
+Standard library only. The tests build their own fixtures in temporary directories. They do not read a harvest, a WAV folder, or a previous results file. A green run means the rules held on those fixtures. It does not mean the matcher is finished.
 
 ## wav_dedup.py
 
