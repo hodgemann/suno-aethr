@@ -45,6 +45,7 @@ python3 aethr_post.py publish <id-or-title> [<id-or-title> ...]
 python3 aethr_post.py attach <id-or-title> --harvest suno-<handle>-<date>.json --dry-run
 python3 aethr_post.py attach <id-or-title> --harvest suno.json [--suno-id <id-or-suno-url>]
 python3 aethr_post.py --version
+python3 aethr_post.py --help
 ```
 
 `post`, `attach` and `publish` take one or more files or tracks and handle each in turn. With several, each song is matched by its own title; `--title` and `--suno-id` name one song, so they go with a single file or track. Every file is checked to exist before anything is sent.

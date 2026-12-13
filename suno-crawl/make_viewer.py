@@ -31,7 +31,7 @@ import sys
 import tempfile
 import urllib.parse
 
-__version__ = "0.7.0"
+__version__ = "0.7.1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location(
     "suno_crawl", os.path.join(HERE, "suno_crawl.py"))

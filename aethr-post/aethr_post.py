@@ -60,7 +60,7 @@ SB = "https://vvklgktmdbyjkxhonniq.supabase.co"
 SITE = "https://aethrmusik.com"
 PUBLISHABLE = "sb_publishable_XbcuDczh4v7ZClT0fvz0xQ_JfrhC1rL"
 SENTINEL = "Uploaded for a radio show."
-__version__ = "0.7.0"
+__version__ = "0.7.1"
 HARVEST_FORMAT = 3  # suno_crawl.py FORMAT
 # The site refuses cover images over 10 MB (Fy in the app bundle).
 SITE_IMAGE_MAX = 10 * 1024 * 1024
@@ -632,7 +632,7 @@ def cmd_attach(tok, uid, ident, harvest, suno_id=None, dry=False):
 
 
 ARTIST = ""
-USAGE = ("usage: aethr_post.py --version | list | private | "
+USAGE = ("usage: aethr_post.py --version | --help | list | private | "
          "publish <id-or-title>... | "
          "post <file>... [--title T] [--publish] [--dry-run] "
          "[--harvest suno.json [--suno-id ID]] | "
@@ -649,6 +649,9 @@ def parse_args(args):
         die(USAGE)
     if args[0] == "--version":
         print(f"aethr_post.py {__version__}")
+        sys.exit(0)
+    if args[0] in ("-h", "--help"):
+        print(USAGE)
         sys.exit(0)
     cmd, rest = args[0], args[1:]
     if cmd in ("list", "private"):

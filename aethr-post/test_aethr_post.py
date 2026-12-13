@@ -623,6 +623,15 @@ class Arguments(unittest.TestCase):
         self.assertEqual(out.getvalue().strip(),
                          f"aethr_post.py {M.__version__}")
 
+    def test_help_prints_usage_without_login(self):
+        for flag in ("-h", "--help"):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                calls, err = self.run_main(flag)
+            self.assertEqual(calls, ["exit"], flag)
+            self.assertIn("usage: aethr_post.py", out.getvalue())
+            self.assertEqual(err, "")
+
     def test_title_without_value_stops(self):
         calls, err = self.run_main("post", "a.wav", "--title")
         self.assertEqual(calls, ["exit"])

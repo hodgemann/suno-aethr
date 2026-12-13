@@ -4,6 +4,10 @@ One version for the whole repository, `MAJOR.MINOR.PATCH`, shown by each program
 
 The harvest file carries its own `format` number. It changes only when the JSON layout changes.
 
+## 0.7.1
+
+- `aethr_post.py` accepts `-h` and `--help`: it prints the usage and exits 0, like the other three programs, without reading credentials or logging in.
+
 ## 0.7.0
 
 - `aethr_post.py attach`: add the Suno cover and lyrics from a harvest to a track that is already on AethrMusik, without uploading the audio again. It fills or updates only those fields, and `--dry-run` shows each change first. Written by Qwen Code, reviewed by Claude Code.
