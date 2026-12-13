@@ -8,7 +8,7 @@ The scraper needs no API key. The uploader's password stays in a credentials fil
 
 `suno-crawl/suno_crawl.py` reads a creator id from `https://suno.com/@<handle>` and pages `POST https://studio-api.prod.suno.com/api/unified/feed`. It is anonymous. It records metadata for the public catalog. It does not download song files. It also records every comment and reply on each song. Between requests it pauses a random 0.9 to 1.3 seconds, and it keeps going until the catalog ends. Pass `--max-pages N` only to stop early. `--page-size` defaults to 50, which is as large as that endpoint accepts.
 
-`--handle` is required. There is no default creator.
+`--handle` is required. There is no default creator. A handle that breaks Suno's own rule (3 to 40 letters, digits or `_`) is refused before any request is sent.
 
 ```bash
 python3 suno-crawl/suno_crawl.py --handle <handle>

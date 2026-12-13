@@ -318,5 +318,37 @@ class Security(unittest.TestCase):
         self.assertEqual(M.segment("plain-id_1.x"), "plain-id_1.x")
 
 
+class HandleCheck(unittest.TestCase):
+    def run_main(self, handle):
+        sent = []
+        with mock.patch.object(M, "fetch_profile",
+                               lambda h: sent.append(h) or ""), \
+                mock.patch.object(M.sys, "argv",
+                                  ["suno_crawl.py", f"--handle={handle}"]), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            try:
+                M.main()
+            except SystemExit:
+                pass
+        return sent, err.getvalue()
+
+    def test_illegal_handle_sends_nothing(self):
+        for bad in ("foo/bar", "a b", "x?y", "a.b", "ab", "a" * 41, "",
+                    "na\u00efve", "-dash", "../x"):
+            sent, err = self.run_main(bad)
+            self.assertEqual(sent, [], bad)
+            self.assertIn("not a Suno handle", err)
+
+    def test_real_handles_pass(self):
+        for good in ("hodgemann", "Some_Artist42", "abc", "a" * 40):
+            self.assertTrue(M.HANDLE_RE.fullmatch(good), good)
+
+    def test_at_sign_is_accepted(self):
+        sent, err = self.run_main("@example")
+        self.assertEqual(sent, ["example"])
+        self.assertNotIn("not a Suno handle", err)
+
+
 if __name__ == "__main__":
     unittest.main()

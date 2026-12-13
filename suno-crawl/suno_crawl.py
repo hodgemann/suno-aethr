@@ -53,6 +53,12 @@ PAUSE_MIN, PAUSE_MAX = 0.9, 1.3
 def pause():
     time.sleep(random.uniform(PAUSE_MIN, PAUSE_MAX))
 PROFILE = "https://suno.com/@{handle}"
+# Suno's handle rule: 3 to 40 letters, digits or "_". The pattern is
+# /^[a-zA-Z0-9_]{3,40}$/, a constant in suno.com's shared app module
+# (chunk 2rfefn97kncxs.js, read 2026-12-13). The form that uses it is not
+# served to anonymous visitors, so the use was not seen. Every handle in a
+# real 247-song harvest (creator, songs, commenters) fits it.
+HANDLE_RE = re.compile(r"[A-Za-z0-9_]{3,40}")
 UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0 Safari/537.36")
 UUID_RE = re.compile(
@@ -402,6 +408,12 @@ def main():
     ap.add_argument("--max-pages", type=int, default=None,
                     help="stop after this many pages (default: the whole catalog)")
     args = ap.parse_args()
+    # "@name" as Suno prints it is the handle "name".
+    if args.handle.startswith("@"):
+        args.handle = args.handle[1:]
+    if not HANDLE_RE.fullmatch(args.handle):
+        ap.error(f"{args.handle!r} is not a Suno handle: Suno handles are "
+                 "3 to 40 letters, digits or _; nothing was sent")
     if not 1 <= args.page_size <= 50:
         ap.error("--page-size must be 1 to 50 (Suno rejects larger)")
     profile_url = PROFILE.format(handle=args.handle)

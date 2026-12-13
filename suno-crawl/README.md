@@ -17,7 +17,7 @@ python3 make_viewer.py suno-<handle>-<YYYYMMDD>.json
 python3 make_viewer.py suno-<handle>-<YYYYMMDD>.json --matches matches.tsv --wav-dir /path/to/wavs
 ```
 
-`--handle` is required. There is no default creator. Other options: `--out PATH`, `--page-size N` (1 to 50, default 50, Suno's maximum), `--max-pages N` to stop early, and `--user-id UUID` if the profile page gives the wrong id.
+`--handle` is required. There is no default creator. `@name` and `name` both work. A handle is checked before anything is sent: it must be 3 to 40 letters, digits or `_`, Suno's own handle rule (the pattern `^[a-zA-Z0-9_]{3,40}$` in suno.com's app code, read 2026-12-13). Anything else stops the program with a message, and no request is made. Other options: `--out PATH`, `--page-size N` (1 to 50, default 50, Suno's maximum), `--max-pages N` to stop early, and `--user-id UUID` if the profile page gives the wrong id.
 
 The default output is `suno-<handle>-<YYYYMMDD>.json` in the current directory. An existing file is never replaced: a second run writes `..._2.json`, then `..._3.json`, and the program prints the name it used. The name is claimed when the file is created, so two runs finishing at the same moment get different names and neither loses its work. The same holds for the viewer's HTML page.
 
