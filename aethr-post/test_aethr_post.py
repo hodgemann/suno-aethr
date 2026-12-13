@@ -22,10 +22,12 @@ ID_A = "aaaaaaaa-1111-4111-8111-111111111111"
 ID_B = "bbbbbbbb-2222-4222-8222-222222222222"
 ID_C = "cccccccc-3333-4333-8333-333333333333"
 LYRICS = "[Verse]\nNeon on the water\nWe were never here\n[Chorus]\nGlow"
+PROMPT = "an upbeat synthwave song about driving at night"
 
 
 def song(**kw):
-    base = {"id": ID_A, "title": "Night Drive", "lyrics_prompt": LYRICS,
+    base = {"id": ID_A, "title": "Night Drive", "lyrics": LYRICS,
+            "description_prompt": PROMPT,
             "has_vocal": True,
             "cover_url": "https://cdn.example/image_large_a.jpeg",
             "cover_url_base": "https://cdn.example/image_a.jpeg",
@@ -91,25 +93,22 @@ class Cover(unittest.TestCase):
 
 
 class Lyrics(unittest.TestCase):
-    def test_tagged_lyrics(self):
-        text, _ = M.song_lyrics(song())
-        self.assertEqual(text, LYRICS)
+    def test_lyrics_field_is_sent_as_is(self):
+        self.assertEqual(M.song_lyrics(song())[0], LYRICS)
+        one_line = "just one line"
+        self.assertEqual(M.song_lyrics(song(lyrics=one_line))[0], one_line)
 
-    def test_untagged_short_lines(self):
-        text, _ = M.song_lyrics(song(lyrics_prompt="a\nb line\nc line\nd"))
-        self.assertIsNotNone(text)
+    def test_description_prompt_is_never_lyrics(self):
+        self.assertIsNone(M.song_lyrics(song(lyrics=""))[0])
+        self.assertIsNone(M.song_lyrics(song(lyrics=None))[0])
 
-    def test_generation_prompt_is_not_lyrics(self):
-        prompt = ("An upbeat synthwave track about driving at night, "
-                  "female vocals, retro 80s drums and warm pads")
-        self.assertIsNone(M.song_lyrics(song(lyrics_prompt=prompt))[0])
-
-    def test_instrumental_prompt_is_not_lyrics(self):
-        self.assertIsNone(M.song_lyrics(song(has_vocal=False))[0])
-
-    def test_empty(self):
-        self.assertIsNone(M.song_lyrics(song(lyrics_prompt=""))[0])
-        self.assertIsNone(M.song_lyrics(song(lyrics_prompt=None))[0])
+    def test_old_harvest_without_lyrics_field(self):
+        old = song()
+        del old["lyrics"]
+        old["lyrics_prompt"] = LYRICS
+        text, why = M.song_lyrics(old)
+        self.assertIsNone(text)
+        self.assertIn("re-run", why)
 
 
 class DryRun(unittest.TestCase):

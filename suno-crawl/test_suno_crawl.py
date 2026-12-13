@@ -48,5 +48,16 @@ class ProfileImages(unittest.TestCase):
         self.assertEqual(banner, "https://cdn.example/banner.webp")
 
 
+class SongRecord(unittest.TestCase):
+    def test_lyrics_and_description_are_labelled(self):
+        rec = M.song_record({
+            "id": "s1", "title": "T",
+            "metadata": {"prompt": "[Verse]\nline",
+                         "gpt_description_prompt": "a sad piano song"}})
+        self.assertEqual(rec["lyrics"], "[Verse]\nline")
+        self.assertEqual(rec["description_prompt"], "a sad piano song")
+        self.assertNotIn("lyrics_prompt", rec)
+
+
 if __name__ == "__main__":
     unittest.main()

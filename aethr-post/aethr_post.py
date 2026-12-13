@@ -18,7 +18,7 @@ is uploaded the way the site uploads a cover (checked against the bundle
   POST /api/create-r2-upload {kind:"image", folder:"covers", fileName,
   contentType, size, moderationImage:<data URL>} -> {uploadUrl, publicUrl};
   PUT the bytes; store publicUrl as cover_image_url on the release and track.
-Real lyrics go in tracks.lyrics, the column the site's Edit Track form
+The harvest's lyrics field goes in tracks.lyrics, the column the site's Edit Track form
 writes (EditTrackModal-BFQoX-rj.js) and the track page shows.
 
 Credentials live in ~/.config/aethrmusik/credentials (chmod 600, key=value):
@@ -53,8 +53,6 @@ UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0 Safari/537.36")
 SUNO_ID_RE = re.compile(
     r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
-# A line that is only a bracketed section tag: [Verse 1], [Chorus], [Outro].
-SECTION_RE = re.compile(r"^\s*\[[^\]\n]{1,40}\]\s*$", re.M)
 VIDEO_EXTS = (".mp4", ".webm", ".mov", ".m4v", ".m3u8")
 IMAGE_EXTS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 GRADIENTS = [
@@ -216,26 +214,13 @@ def still_cover_url(song):
 
 
 def song_lyrics(song):
-    """(lyrics, reason). lyrics is None when the text is not real lyrics.
-
-    lyrics_prompt is Suno's metadata.prompt: lyrics for a custom song, but a
-    generation prompt for some songs. Only text that reads as lyrics is kept:
-    a line that is a section tag like [Verse], or at least four short lines.
-    """
-    text = (song.get("lyrics_prompt") or "").strip()
-    if not text:
-        return None, "the song has no lyrics_prompt"
-    if song.get("has_vocal") is False:
-        return None, ("the song is instrumental (has_vocal false), so its "
-                      "lyrics_prompt is a generation prompt")
-    if SECTION_RE.search(text):
-        return text, "it has section tags"
-    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-    short = [ln for ln in lines if len(ln) <= 80]
-    if len(lines) >= 4 and len(short) * 10 >= len(lines) * 9:
-        return text, f"it has {len(lines)} short lines"
-    return None, ("its lyrics_prompt reads as a generation prompt, not "
-                  "lyrics")
+    """(lyrics, reason). The harvest's lyrics field, sent as it is."""
+    if "lyrics" not in song:
+        return None, ("this harvest has no lyrics field; re-run "
+                      "suno_crawl.py to record it")
+    if not (song.get("lyrics") or "").strip():
+        return None, "the matched song has no lyrics"
+    return song["lyrics"], None
 
 
 def sniff_image(data):
@@ -326,8 +311,7 @@ def plan_extras(harvest, title, suno_id):
         print("cover: the matched song has no still image; gradient cover")
     lyrics, why = song_lyrics(song)
     if lyrics:
-        print(f"lyrics: sending {len(lyrics.splitlines())} lines "
-              f"({why})")
+        print(f"lyrics: sending {len(lyrics.splitlines())} lines")
     else:
         print(f"lyrics: not sent; {why}")
     return cover_url, lyrics

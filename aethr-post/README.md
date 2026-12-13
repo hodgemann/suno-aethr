@@ -13,7 +13,7 @@ The flow mirrors the site's app:
 With `--harvest`, a cover step runs before step 2, and both inserts can carry more fields:
 
 - Cover: the matched song's still image is uploaded by the site's own cover flow. That is `POST /api/create-r2-upload` with `{kind: "image", folder: "covers", fileName, contentType, size, moderationImage}`, where `moderationImage` is the image as a data URL, followed by a PUT of the bytes. The returned `publicUrl` goes into `cover_image_url` on the release and on the track. `cover_gradient` is still set, as the site sets it too.
-- Lyrics: real lyrics go into the track's `lyrics` column. The site's Edit Track form writes that column, and the track page shows it.
+- Lyrics: the harvest song's `lyrics` field goes into the track's `lyrics` column, as it is. The site's Edit Track form writes that column, and the track page shows it.
 
 These field names and calls were checked against the current app bundle on 2026-12-13 (`App-D4O4OjNJ.js`, `EditTrackModal-BFQoX-rj.js`, `TrackDetailView-zKT50yEt.js`).
 
@@ -64,13 +64,13 @@ With `--harvest`, the post looks for its song in the harvest:
 
 - **Match.** A song matches when its title equals the title the post will use. That is `--title`, or the filename with trailing `+` markers stripped. Case and repeated spaces are ignored. `--suno-id` matches by id instead. Suno often makes two songs with the same title. When more than one matches, the program stops before sending anything, lists their ids, and asks for `--suno-id`. An id that is not in the harvest also stops it.
 - **Cover.** The program uses the still image, `cover_url`, or else `cover_url_base`. It never uses `video_cover_url` or `video_url`, and it skips any URL that ends in a video extension. The image is downloaded from Suno and must be a JPEG, PNG, or WebP of at most 10 MB, which is the site's own cover limit. It is uploaded as it is, without resizing.
-- **Lyrics.** `lyrics_prompt` is Suno's `metadata.prompt`. For some songs it holds lyrics, and for others a generation prompt. It is sent as lyrics only when the song is not marked instrumental (`has_vocal` is not false) and the text reads as lyrics: a line that is only a section tag such as `[Verse]` or `[Chorus]`, or at least four lines with nine in ten of them 80 characters or shorter. A one-paragraph description is treated as a prompt and is not sent.
+- **Lyrics.** The scraper records Suno's lyrics as `lyrics` and the simple-mode description as `description_prompt`. The uploader sends `lyrics` unchanged whenever it is not empty, and it never sends `description_prompt`. A harvest written before the `lyrics` field existed has only the mixed `lyrics_prompt`, so the program sends no lyrics and asks you to re-run the scraper.
 
 The program prints which of these happened:
 
 - `suno match: none ...`: gradient cover, no lyrics.
 - `cover: the matched song has no still image`: gradient cover.
-- `lyrics: not sent; ...`, with the reason.
+- `lyrics: not sent; ...`: the song has no lyrics, or the harvest is too old to have the `lyrics` field.
 - `cover: not used, ...`: the download failed, the file was not a still image, or the site refused it (HTTP 422 from its image check). The post goes on with the gradient.
 
 If the track insert fails, the sentinel release is deleted.

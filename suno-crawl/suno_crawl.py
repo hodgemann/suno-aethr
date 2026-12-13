@@ -10,7 +10,8 @@ avatar, and profile banner are scraped from its embedded RSC payload.
 Suno calls the banner cover_photo_url.
 
 Per song harvested: id, title, created_at, duration (seconds), style tags,
-negative tags, lyrics/prompt, cover URLs (full + video cover), video URL,
+negative tags, lyrics (metadata.prompt), the simple-mode description
+(metadata.gpt_description_prompt), cover URLs (full + video cover), video URL,
 m4a stream URLs, model, remix/vocal flags, play/upvote/comment counts.
 audio_url in the feed is the literal /api/forbidden string (Suno closed
 public MP3s); media_urls carries the playable stream instead.
@@ -106,6 +107,42 @@ def http_json(req_body):
         return json.loads(resp.read())
 
 
+def song_record(ci):
+    """One harvested song from a feed content_item.
+
+    Suno keeps a song's lyrics in metadata.prompt and the description typed
+    in simple mode in metadata.gpt_description_prompt. They are recorded
+    under those meanings: lyrics and description_prompt.
+    """
+    md = ci.get("metadata") or {}
+    return {
+        "id": ci.get("id"),
+        "title": ci.get("title"),
+        "url": f"https://suno.com/song/{ci.get('id')}",
+        "created_at": ci.get("created_at"),
+        "duration_seconds": md.get("duration"),
+        "style_tags": ci.get("display_tags"),
+        "style_tags_full": md.get("tags"),
+        "negative_tags": md.get("negative_tags"),
+        "lyrics": md.get("prompt"),
+        "description_prompt": md.get("gpt_description_prompt"),
+        "cover_url": ci.get("image_large_url") or ci.get("image_url"),
+        "cover_url_base": ci.get("image_url"),
+        "video_cover_url": ci.get("video_cover_url"),
+        "video_url": ci.get("video_url"),
+        "audio_streams": [m.get("url") for m in
+                          (ci.get("media_urls") or [])],
+        "model_name": ci.get("model_name"),
+        "is_remix": md.get("is_remix"),
+        "has_vocal": md.get("has_vocal"),
+        "play_count": ci.get("play_count"),
+        "upvote_count": ci.get("upvote_count"),
+        "comment_count": ci.get("comment_count"),
+        "is_public": ci.get("is_public"),
+        "handle": ci.get("handle"),
+    }
+
+
 def harvest(handle, user_id, page_size, max_pages):
     songs = []
     cursor = None
@@ -123,33 +160,7 @@ def harvest(handle, user_id, page_size, max_pages):
         feed = data.get("feed") or {}
         items = feed.get("items") or []
         for item in items:
-            ci = item.get("content_item") or {}
-            md = ci.get("metadata") or {}
-            songs.append({
-                "id": ci.get("id"),
-                "title": ci.get("title"),
-                "url": f"https://suno.com/song/{ci.get('id')}",
-                "created_at": ci.get("created_at"),
-                "duration_seconds": md.get("duration"),
-                "style_tags": ci.get("display_tags"),
-                "style_tags_full": md.get("tags"),
-                "negative_tags": md.get("negative_tags"),
-                "lyrics_prompt": md.get("prompt"),
-                "cover_url": ci.get("image_large_url") or ci.get("image_url"),
-                "cover_url_base": ci.get("image_url"),
-                "video_cover_url": ci.get("video_cover_url"),
-                "video_url": ci.get("video_url"),
-                "audio_streams": [m.get("url") for m in
-                                  (ci.get("media_urls") or [])],
-                "model_name": ci.get("model_name"),
-                "is_remix": md.get("is_remix"),
-                "has_vocal": md.get("has_vocal"),
-                "play_count": ci.get("play_count"),
-                "upvote_count": ci.get("upvote_count"),
-                "comment_count": ci.get("comment_count"),
-                "is_public": ci.get("is_public"),
-                "handle": ci.get("handle"),
-            })
+            songs.append(song_record(item.get("content_item") or {}))
         print(f"page {page}: {len(items)} items (total {len(songs)})")
         cursor = feed.get("next_cursor")
         if not items or not cursor:
