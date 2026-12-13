@@ -1,6 +1,6 @@
 # A public Suno catalog scraper and an AethrMusik uploader
 
-Two programs. One reads a public [Suno](https://suno.com) creator catalog. The other posts one WAV to [AethrMusik](https://aethrmusik.com). Both use only the Python standard library.
+Two tools. One reads a public [Suno](https://suno.com) creator catalog. The other posts WAVs to [AethrMusik](https://aethrmusik.com). Both use only the Python standard library.
 
 The scraper needs no API key. The uploader's password stays in a credentials file outside this repository.
 
@@ -20,9 +20,9 @@ The default output is `suno-<handle>-<YYYYMMDD>.json` in the current directory. 
 
 Details are in [suno-crawl/README.md](suno-crawl/README.md).
 
-## Post one WAV to AethrMusik
+## Post WAVs to AethrMusik
 
-`aethr-post/aethr_post.py` follows the site's own single-track flow: a Supabase password grant, `POST /api/create-r2-upload`, a private release, and a private track. Pass `--publish` only when the track should become public. Without it, both rows stay private.
+`aethr-post/aethr_post.py` follows the site's own upload flow: one Supabase password grant, then for each file `POST /api/create-r2-upload`, a private release, and a private track. Pass `--publish` only when the track should become public. Without it, both rows stay private.
 
 Create `~/.config/aethrmusik/credentials` and set its mode to 600:
 
@@ -42,7 +42,7 @@ python3 aethr-post/aethr_post.py attach "Track title" --harvest suno-<handle>-<d
 
 `post`, `attach` and `publish` take several files or tracks at once. `attach` adds a harvest song's cover and lyrics to a track that is already on the site, without uploading the audio again. Every program prints its version with `--version`; see [CHANGELOG.md](CHANGELOG.md).
 
-`--harvest` links the two tools. The uploader finds the harvest song whose title matches the post, or the one named by `--suno-id`. It uploads that song's still cover image through the site's own image upload and sends the song's `lyrics` to the track's `lyrics` field. The scraper keeps lyrics apart from the creator's caption and the style prompt, and neither is sent as lyrics. The cover video is never used. The harvest holds metadata and image URLs only. The WAV you post is your own file, and neither tool downloads Suno audio. If no song has the post's title, or the song has no still image or no lyrics, the post goes on with a gradient cover and no lyrics, and the program says which of these happened. A `--suno-id` that is not in the harvest, or a title shared by several songs, stops the post before anything is sent.
+`--harvest` links the two tools. For each file, the uploader finds the harvest song with the same title, or the one named by `--suno-id`. It uploads that song's still cover image through the site's own image upload and sends the song's `lyrics` to the track's `lyrics` field. The scraper keeps lyrics apart from the creator's caption and the style prompt, and neither is sent as lyrics. The cover video is never used. The harvest holds metadata and image URLs only. The WAV you post is your own file, and neither tool downloads Suno audio. If no song has the post's title, or the song has no still image or no lyrics, the post goes on with a gradient cover and no lyrics, and the program says which of these happened. A `--suno-id` that is not in the harvest, or a title shared by several songs, stops the post before anything is sent.
 
 The site's public Supabase URL and publishable client key are in `aethr_post.py`, from the site's own app bundle, so the tool can sign in. The password is not in this repository.
 

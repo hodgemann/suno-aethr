@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Post one WAV to AethrMusik (https://aethrmusik.com).
+"""Post WAVs to AethrMusik (https://aethrmusik.com).
 
-Mirrors the site's own single-track upload flow, extracted from the app bundle
+Mirrors the site's own upload flow, extracted from the app bundle
 (/assets/App-vULnTEaa.js) on 2026-12-10:
 
   1. Supabase password grant  -> access token + user id

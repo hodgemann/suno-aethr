@@ -1,6 +1,6 @@
 # aethr-post
 
-Posts one WAV to <https://aethrmusik.com> by the site's own single-track upload flow. Standard library only. No browser automation.
+Posts WAVs to <https://aethrmusik.com> by the site's own upload flow. Standard library only. No browser automation.
 
 The flow mirrors the site's app:
 
@@ -9,6 +9,8 @@ The flow mirrors the site's app:
 3. Insert a private `releases` row. `description` is the site's marker `"Uploaded for a radio show."`, `release_type` is `"single"`, and `visibility` is `"private"`.
 4. Insert a `tracks` row: release id, title, slug, artist id, artist name, cover gradient, audio URL (also stored as the streaming and source URLs), source MIME, `transcoding_status: "ready"`, duration (`M:SS`), `track_number: 1`, empty tags, `visibility: "private"`.
 5. `--publish` only: PATCH `visibility` to `"public"` on the release and the track.
+
+With several files, one login is followed by steps 2–5 for each file.
 
 With `--harvest`, a cover step runs before step 2, and both inserts can carry more fields:
 
@@ -68,7 +70,7 @@ The WAV folder is whatever path you pass. The program reads that file and does n
 
 ## Cover art and lyrics from a Suno harvest
 
-A post without `--harvest` works exactly as before: gradient cover, no lyrics, empty tags.
+A post without `--harvest` gets a gradient cover, no lyrics, empty tags.
 
 With `--harvest`, the post looks for its song in the harvest:
 
