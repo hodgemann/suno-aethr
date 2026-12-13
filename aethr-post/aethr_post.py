@@ -64,7 +64,7 @@ SB = "https://vvklgktmdbyjkxhonniq.supabase.co"
 SITE = "https://aethrmusik.com"
 PUBLISHABLE = "sb_publishable_XbcuDczh4v7ZClT0fvz0xQ_JfrhC1rL"
 SENTINEL = "Uploaded for a radio show."
-__version__ = "0.8.0"
+__version__ = "0.8.1"
 HARVEST_FORMAT = 3  # suno_crawl.py FORMAT
 # The site refuses cover images over 10 MB (Fy in the app bundle).
 SITE_IMAGE_MAX = 10 * 1024 * 1024

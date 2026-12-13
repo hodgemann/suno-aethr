@@ -72,6 +72,15 @@ class Build(unittest.TestCase):
         self.assertIn('"audio": [{"name": "a.wav", "src": "a.wav"}]', page)
         self.assertEqual(unknown, [other])
 
+    def test_player_has_volume_starting_at_40_percent(self):
+        page, _ = V.build(self.data(), {}, "/tmp")
+        self.assertRegex(page, r'<input type="range" id="pVol" min="0" '
+                               r'max="100" step="1" value="40"')
+        self.assertIn('<span id="pVolN">40%</span>', page)
+        self.assertIn("const VOL_DEFAULT = 0.4;", page)
+        self.assertIn("A.volume = VOL_DEFAULT;", page)
+        self.assertIn('id="pMute"', page)
+
 
 class Security(unittest.TestCase):
     def test_harvest_text_is_never_read_as_a_marker(self):

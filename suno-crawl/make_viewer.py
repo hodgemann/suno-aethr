@@ -31,7 +31,7 @@ import sys
 import tempfile
 import urllib.parse
 
-__version__ = "0.8.0"
+__version__ = "0.8.1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location(
     "suno_crawl", os.path.join(HERE, "suno_crawl.py"))
@@ -242,7 +242,7 @@ background:var(--accent);color:#fff;cursor:pointer;display:grid;place-items:cent
 .cm .txt{white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0}
 .cm .likes{color:var(--faint);font-size:12px}
 .replies{margin:10px 0 0;padding-left:14px;border-left:2px solid var(--line)}
-.player{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;
+.player{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;grid-template-columns:auto 1fr auto auto;gap:14px;align-items:center;
 padding:10px 20px;background:#141419f2;border-top:1px solid var(--line);backdrop-filter:blur(8px)}
 .player.on{display:grid}
 .player img{width:48px;height:48px;border-radius:8px;object-fit:cover;background:var(--panel2)}
@@ -252,6 +252,11 @@ padding:10px 20px;background:#141419f2;border-top:1px solid var(--line);backdrop
 .player .ctl{display:flex;gap:8px;align-items:center}
 .player .ctl button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer}
 .player .ctl button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.player .vol{display:flex;gap:6px;align-items:center;color:var(--faint);font-size:12px}
+.player .vol button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.player .vol input[type=range]{width:110px;flex:none}
+.player .vol span{min-width:3.2em;text-align:right}
+@media (max-width:600px){.player .vol input[type=range]{width:70px}}
 .player .seek{grid-column:1/-1;display:flex;gap:10px;align-items:center;color:var(--faint);font-size:12px}
 .player input[type=range]{flex:1;accent-color:var(--accent)}
 .err{color:#ff7b7b;font-size:12px}
@@ -278,6 +283,7 @@ padding:10px 20px;background:#141419f2;border-top:1px solid var(--line);backdrop
 <div class="player" id="player">
 <img id="pCover" alt=""><div class="np"><b id="pTitle"></b><span id="pFile"></span></div>
 <div class="ctl"><button id="pPrev" title="Previous">⏮</button><button id="pPlay" class="main" title="Play">▶</button><button id="pNext" title="Next">⏭</button></div>
+<div class="vol"><button id="pMute" title="Mute">🔊</button><input type="range" id="pVol" min="0" max="100" step="1" value="40" aria-label="Volume"><span id="pVolN">40%</span></div>
 <div class="seek"><span id="pCur">0:00</span><input type="range" id="pSeek" min="0" max="1000" value="0"><span id="pDur">0:00</span><span class="err" id="pErr"></span></div>
 </div>
 <audio id="audio" preload="none"></audio>
@@ -479,6 +485,17 @@ A.onended = () => step(1);
 A.ontimeupdate = () => { $("pCur").textContent = dur(A.currentTime);
   if (A.duration) { $("pDur").textContent = dur(A.duration); $("pSeek").value = A.currentTime / A.duration * 1000; } };
 $("pSeek").oninput = e => { if (A.duration) A.currentTime = e.target.value / 1000 * A.duration; };
+// Volume: starts at 40% each time the page opens.
+const VOL_DEFAULT = 0.4;
+A.volume = VOL_DEFAULT;
+function showVol() { const v = A.muted ? 0 : A.volume;
+  $("pVol").value = Math.round(v * 100); $("pVolN").textContent = `${Math.round(v * 100)}%`;
+  $("pMute").textContent = v === 0 ? "🔇" : v < 0.5 ? "🔉" : "🔊";
+  $("pMute").title = A.muted ? "Unmute" : "Mute"; }
+$("pVol").oninput = e => { A.volume = e.target.value / 100; A.muted = false; showVol(); };
+$("pMute").onclick = () => { if (A.muted || A.volume === 0) { A.muted = false; if (A.volume === 0) A.volume = VOL_DEFAULT; }
+  else A.muted = true; showVol(); };
+A.onvolumechange = showVol; showVol();
 A.onerror = () => { $("pErr").textContent = "This audio file could not be opened from here."; };
 
 render(); route();
