@@ -47,6 +47,7 @@ SB = "https://vvklgktmdbyjkxhonniq.supabase.co"
 SITE = "https://aethrmusik.com"
 PUBLISHABLE = "sb_publishable_XbcuDczh4v7ZClT0fvz0xQ_JfrhC1rL"
 SENTINEL = "Uploaded for a radio show."
+HARVEST_FORMAT = 2  # suno_crawl.py FORMAT
 # The site refuses cover images over 10 MB (Fy in the app bundle).
 SITE_IMAGE_MAX = 10 * 1024 * 1024
 UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
@@ -169,10 +170,9 @@ def load_harvest(path):
             data = json.load(fh)
     except (OSError, ValueError) as exc:
         die(f"cannot read harvest {path}: {exc}")
-    songs = data.get("songs") if isinstance(data, dict) else data
-    if not isinstance(songs, list):
+    if not isinstance(data, dict) or not isinstance(data.get("songs"), list):
         die(f"{path} has no songs list; expected suno_crawl.py output")
-    return [s for s in songs if isinstance(s, dict)]
+    return data
 
 
 def song_line(song):
@@ -204,10 +204,11 @@ def is_video_url(url):
 
 
 def still_cover_url(song):
-    """The song's still image URL, never the cover video."""
-    video = song.get("video_cover_url")
-    for key in ("cover_url", "cover_url_base"):
-        url = song.get(key)
+    """The song's still image URL, large first. Never the cover video."""
+    art = song.get("art") or {}
+    video = art.get("cover_video_url")
+    for key in ("cover_image_large_url", "cover_image_url"):
+        url = art.get(key)
         if url and url != video and not is_video_url(url):
             return url
     return None
@@ -215,9 +216,6 @@ def still_cover_url(song):
 
 def song_lyrics(song):
     """(lyrics, reason). The harvest's lyrics field, sent as it is."""
-    if "lyrics" not in song:
-        return None, ("this harvest has no lyrics field; re-run "
-                      "suno_crawl.py to record it")
     if not (song.get("lyrics") or "").strip():
         return None, "the matched song has no lyrics"
     return song["lyrics"], None
@@ -296,8 +294,16 @@ def plan_extras(harvest, title, suno_id):
     """What the harvest adds to this post: (cover_url, lyrics). Prints why."""
     if harvest is None:
         return None, None
-    songs = load_harvest(harvest)
+    data = load_harvest(harvest)
+    if data.get("format") != HARVEST_FORMAT:
+        print(f"harvest: {harvest} was written by an older suno_crawl.py; "
+              "re-run it. gradient cover, no lyrics")
+        return None, None
+    songs = [s for s in data["songs"] if isinstance(s, dict)]
     print(f"harvest: {len(songs)} songs in {harvest}")
+    crawl = data.get("crawl") or {}
+    if crawl.get("complete") is False:
+        print(f"harvest: incomplete catalog ({crawl.get('stopped_reason')})")
     song, how = match_song(songs, title, suno_id)
     if not song:
         print(f"suno match: none for title {title!r}; "

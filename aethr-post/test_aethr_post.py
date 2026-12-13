@@ -26,15 +26,27 @@ PROMPT = "an upbeat synthwave song about driving at night"
 
 
 def song(**kw):
+    """A FORMAT 2 song record, as suno_crawl.song_record writes it."""
     base = {"id": ID_A, "title": "Night Drive", "lyrics": LYRICS,
-            "description_prompt": PROMPT,
-            "has_vocal": True,
-            "cover_url": "https://cdn.example/image_large_a.jpeg",
-            "cover_url_base": "https://cdn.example/image_a.jpeg",
-            "video_cover_url": "https://cdn.example/video_cover_a.mp4",
-            "video_url": "https://cdn.example/a.mp4"}
+            "generation": {"description_prompt": PROMPT, "has_vocal": True},
+            "art": {"cover_image_url": "https://cdn.example/image_a.jpeg",
+                    "cover_image_large_url":
+                        "https://cdn.example/image_large_a.jpeg",
+                    "cover_video_url":
+                        "https://cdn.example/video_cover_a.mp4"},
+            "media": {"video_url": "https://cdn.example/a.mp4",
+                      "audio_streams": []}}
+    art = kw.pop("art", None)
     base.update(kw)
+    if art is not None:
+        base["art"] = {**base["art"], **art}
     return base
+
+
+def harvest(*songs, **crawl):
+    return {"format": 2, "creator": {"handle": "example"},
+            "crawl": {"complete": True, "stopped_reason": None, **crawl},
+            "songs": list(songs)}
 
 
 class Matching(unittest.TestCase):
@@ -72,18 +84,21 @@ class Cover(unittest.TestCase):
                          "https://cdn.example/image_large_a.jpeg")
 
     def test_base_image_when_no_large(self):
-        self.assertEqual(M.still_cover_url(song(cover_url=None)),
+        s = song(art={"cover_image_large_url": None})
+        self.assertEqual(M.still_cover_url(s),
                          "https://cdn.example/image_a.jpeg")
 
     def test_video_is_never_a_cover(self):
-        s = song(cover_url="https://cdn.example/v.mp4?x=1",
-                 cover_url_base=None)
+        s = song(art={"cover_image_large_url": "https://cdn.example/v.mp4?x=1",
+                      "cover_image_url": None})
         self.assertIsNone(M.still_cover_url(s))
-        s = song(cover_url="https://cdn.example/video_cover_a.mp4",
-                 cover_url_base=None)
+        s = song(art={"cover_image_large_url":
+                      "https://cdn.example/video_cover_a.mp4",
+                      "cover_image_url": None})
         self.assertIsNone(M.still_cover_url(s))
         self.assertIsNone(M.still_cover_url(
-            song(cover_url=None, cover_url_base=None)))
+            song(art={"cover_image_large_url": None,
+                      "cover_image_url": None})))
 
     def test_sniff(self):
         self.assertEqual(M.sniff_image(b"\xff\xd8\xff\xe0rest"), "image/jpeg")
@@ -102,13 +117,21 @@ class Lyrics(unittest.TestCase):
         self.assertIsNone(M.song_lyrics(song(lyrics=""))[0])
         self.assertIsNone(M.song_lyrics(song(lyrics=None))[0])
 
-    def test_old_harvest_without_lyrics_field(self):
-        old = song()
-        del old["lyrics"]
-        old["lyrics_prompt"] = LYRICS
-        text, why = M.song_lyrics(old)
-        self.assertIsNone(text)
-        self.assertIn("re-run", why)
+    def test_scraper_record_round_trip(self):
+        spec = importlib.util.spec_from_file_location(
+            "suno_crawl", os.path.join(HERE, "..", "suno-crawl",
+                                       "suno_crawl.py"))
+        crawl = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(crawl)
+        rec = crawl.song_record({
+            "id": ID_A, "title": "Night Drive",
+            "image_url": "https://cdn.example/s.jpeg",
+            "image_large_url": "https://cdn.example/l.jpeg",
+            "video_cover_url": "https://cdn.example/c.mp4",
+            "metadata": {"prompt": LYRICS, "gpt_description_prompt": PROMPT}})
+        self.assertEqual(M.song_lyrics(rec)[0], LYRICS)
+        self.assertEqual(M.still_cover_url(rec), "https://cdn.example/l.jpeg")
+        self.assertEqual(crawl.FORMAT, M.HARVEST_FORMAT)
 
 
 class DryRun(unittest.TestCase):
@@ -122,7 +145,7 @@ class DryRun(unittest.TestCase):
             wf.writeframes(b"\0\0" * 8000)
         self.harvest = os.path.join(self.tmp.name, "h.json")
         with open(self.harvest, "w") as fh:
-            json.dump({"songs": [song()]}, fh)
+            json.dump(harvest(song()), fh)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -151,6 +174,25 @@ class DryRun(unittest.TestCase):
         self.assertIn("suno match: none", out)
         self.assertIn("lyrics would not be sent", out)
         self.assertNotIn("would upload cover", out)
+
+    def test_old_harvest_is_not_read(self):
+        with open(self.harvest, "w") as fh:
+            json.dump({"songs": [{"id": ID_A, "title": "Night Drive",
+                                  "lyrics_prompt": PROMPT,
+                                  "cover_url": "https://cdn.example/x.jpeg"}]},
+                      fh)
+        out = self.run_post(self.harvest)
+        self.assertIn("older suno_crawl.py", out)
+        self.assertIn("lyrics would not be sent", out)
+        self.assertNotIn("would upload cover", out)
+
+    def test_incomplete_harvest_is_reported(self):
+        with open(self.harvest, "w") as fh:
+            json.dump(harvest(song(), complete=False,
+                              stopped_reason="page 3 failed"), fh)
+        out = self.run_post(self.harvest)
+        self.assertIn("incomplete catalog (page 3 failed)", out)
+        self.assertIn("lyrics would be sent", out)
 
     def test_dry_run_without_harvest(self):
         out = self.run_post(None)
