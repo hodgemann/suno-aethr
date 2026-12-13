@@ -35,7 +35,10 @@ artist_name=
 python3 aethr-post/aethr_post.py list
 python3 aethr-post/aethr_post.py post /path/to/track.wav --dry-run
 python3 aethr-post/aethr_post.py post /path/to/track.wav --title "Track title"
+python3 aethr-post/aethr_post.py post /path/to/track.wav --harvest suno-<handle>-<date>.json --dry-run
 ```
+
+`--harvest` links the two tools. The uploader finds the harvest song whose title matches the post, or the one named by `--suno-id`. It uploads that song's still cover image through the site's own image upload and sends its lyrics to the track's `lyrics` field. Lyrics are sent only when the song's text reads as lyrics and not as a generation prompt. The cover video is never used. The harvest holds metadata and image URLs only. The WAV you post is your own file, and neither tool downloads Suno audio. If nothing matches, or there is no still image or no real lyrics, the post goes on with a gradient cover and no lyrics, and the program says which of these happened.
 
 The site's public Supabase URL and publishable client key are in `aethr_post.py`, from the site's own app bundle, so the tool can sign in. The password is not in this repository.
 

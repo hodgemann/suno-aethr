@@ -12,6 +12,15 @@ Mirrors the site's own single-track upload flow, extracted from the app bundle
   4. insert the `tracks` row pointing at the public audio URL
   5. with --publish, flip releases + tracks visibility to "public"
 
+With --harvest (a suno_crawl.py JSON), the matching Suno song's still cover
+is uploaded the way the site uploads a cover (checked against the bundle
+/assets/App-D4O4OjNJ.js on 2026-12-13):
+  POST /api/create-r2-upload {kind:"image", folder:"covers", fileName,
+  contentType, size, moderationImage:<data URL>} -> {uploadUrl, publicUrl};
+  PUT the bytes; store publicUrl as cover_image_url on the release and track.
+Real lyrics go in tracks.lyrics, the column the site's Edit Track form
+writes (EditTrackModal-BFQoX-rj.js) and the track page shows.
+
 Credentials live in ~/.config/aethrmusik/credentials (chmod 600, key=value):
     email=
     password=
@@ -20,10 +29,13 @@ Credentials live in ~/.config/aethrmusik/credentials (chmod 600, key=value):
 The password is never stored in this repository. Stdlib only. Usage:
     aethr_post.py list
     aethr_post.py post /path/to/track.wav [--title T] [--publish] [--dry-run]
+                  [--harvest suno.json [--suno-id ID]]
 """
+import base64
 import json
 import os
 import random
+import re
 import string
 import sys
 import time
@@ -35,6 +47,16 @@ SB = "https://vvklgktmdbyjkxhonniq.supabase.co"
 SITE = "https://aethrmusik.com"
 PUBLISHABLE = "sb_publishable_XbcuDczh4v7ZClT0fvz0xQ_JfrhC1rL"
 SENTINEL = "Uploaded for a radio show."
+# The site refuses cover images over 10 MB (Fy in the app bundle).
+SITE_IMAGE_MAX = 10 * 1024 * 1024
+UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/126.0 Safari/537.36")
+SUNO_ID_RE = re.compile(
+    r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
+# A line that is only a bracketed section tag: [Verse 1], [Chorus], [Outro].
+SECTION_RE = re.compile(r"^\s*\[[^\]\n]{1,40}\]\s*$", re.M)
+VIDEO_EXTS = (".mp4", ".webm", ".mov", ".m4v", ".m3u8")
+IMAGE_EXTS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 GRADIENTS = [
     "linear-gradient(135deg, #1a0b2e 0%, #6b2d5c 50%, #c44569 100%)",
     "linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%)",
@@ -139,6 +161,178 @@ def fetch_all_rows(tok, url):
         offset += len(chunk)
 
 
+def norm_title(title):
+    return " ".join((title or "").split()).casefold()
+
+
+def load_harvest(path):
+    try:
+        with open(path) as fh:
+            data = json.load(fh)
+    except (OSError, ValueError) as exc:
+        die(f"cannot read harvest {path}: {exc}")
+    songs = data.get("songs") if isinstance(data, dict) else data
+    if not isinstance(songs, list):
+        die(f"{path} has no songs list; expected suno_crawl.py output")
+    return [s for s in songs if isinstance(s, dict)]
+
+
+def song_line(song):
+    return (f"{song.get('id')}  {song.get('created_at') or '?'}  "
+            f"{song.get('title')!r}")
+
+
+def match_song(songs, title, suno_id=None):
+    """The harvest song for this post, or None. Dies on an ambiguous title."""
+    if suno_id:
+        found = SUNO_ID_RE.search(suno_id)
+        want = (found.group(0) if found else suno_id).lower()
+        hits = [s for s in songs if str(s.get("id") or "").lower() == want]
+        if not hits:
+            die(f"Suno id {want} is not in the harvest")
+        return hits[0], f"Suno id {want}"
+    hits = [s for s in songs if norm_title(s.get("title")) == norm_title(title)]
+    if len(hits) > 1:
+        die(f"{len(hits)} harvest songs are titled {title!r}; pick one with "
+            "--suno-id:\n  " + "\n  ".join(song_line(s) for s in hits))
+    if hits:
+        return hits[0], f"title {title!r}"
+    return None, None
+
+
+def is_video_url(url):
+    path = url.split("?", 1)[0].split("#", 1)[0].lower()
+    return path.endswith(VIDEO_EXTS)
+
+
+def still_cover_url(song):
+    """The song's still image URL, never the cover video."""
+    video = song.get("video_cover_url")
+    for key in ("cover_url", "cover_url_base"):
+        url = song.get(key)
+        if url and url != video and not is_video_url(url):
+            return url
+    return None
+
+
+def song_lyrics(song):
+    """(lyrics, reason). lyrics is None when the text is not real lyrics.
+
+    lyrics_prompt is Suno's metadata.prompt: lyrics for a custom song, but a
+    generation prompt for some songs. Only text that reads as lyrics is kept:
+    a line that is a section tag like [Verse], or at least four short lines.
+    """
+    text = (song.get("lyrics_prompt") or "").strip()
+    if not text:
+        return None, "the song has no lyrics_prompt"
+    if song.get("has_vocal") is False:
+        return None, ("the song is instrumental (has_vocal false), so its "
+                      "lyrics_prompt is a generation prompt")
+    if SECTION_RE.search(text):
+        return text, "it has section tags"
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    short = [ln for ln in lines if len(ln) <= 80]
+    if len(lines) >= 4 and len(short) * 10 >= len(lines) * 9:
+        return text, f"it has {len(lines)} short lines"
+    return None, ("its lyrics_prompt reads as a generation prompt, not "
+                  "lyrics")
+
+
+def sniff_image(data):
+    if data[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+def fetch_still(url):
+    """(bytes, mime) for a still image, or (None, reason)."""
+    req = urllib.request.Request(url)
+    req.add_header("User-Agent", UA)
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            data = resp.read()
+    except (urllib.error.URLError, OSError) as exc:
+        return None, f"download failed: {exc}"
+    mime = sniff_image(data)
+    if not mime:
+        return None, "the file is not a JPEG, PNG, or WebP still image"
+    if len(data) > SITE_IMAGE_MAX:
+        return None, (f"the image is {len(data)} bytes; the site takes "
+                      f"covers up to {SITE_IMAGE_MAX} bytes")
+    return data, mime
+
+
+def upload_cover(tok, uid, data, mime):
+    """Upload a cover by the site's image flow. (publicUrl, None) or
+    (None, reason)."""
+    obj = (f"{uid}/covers/{int(time.time() * 1000)}-{suffix()}."
+           f"{IMAGE_EXTS[mime]}")
+    moderation = f"data:{mime};base64,{base64.b64encode(data).decode()}"
+    req = urllib.request.Request(
+        f"{SITE}/api/create-r2-upload", method="POST",
+        data=json.dumps({"kind": "image", "folder": "covers",
+                         "fileName": obj, "contentType": mime,
+                         "size": len(data),
+                         "moderationImage": moderation}).encode())
+    req.add_header("apikey", PUBLISHABLE)
+    for key, value in bearer(tok).items():
+        req.add_header(key, value)
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            up = json.loads(resp.read() or b"{}")
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode(errors="replace")
+        if exc.code == 422:
+            return None, f"the site refused the image: {body}"
+        return None, f"create-r2-upload (image) -> {exc.code}: {body}"
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        return None, f"create-r2-upload (image) failed: {exc}"
+    if not up.get("uploadUrl") or not up.get("publicUrl"):
+        return None, f"create-r2-upload gave no uploadUrl/publicUrl: {up}"
+    put = urllib.request.Request(up["uploadUrl"], data=data, method="PUT")
+    put.add_header("Content-Type", mime)
+    try:
+        with urllib.request.urlopen(put, timeout=120) as resp:
+            if resp.status >= 300:
+                return None, f"cover PUT -> {resp.status}"
+    except urllib.error.HTTPError as exc:
+        return None, (f"cover PUT -> {exc.code}: "
+                      f"{exc.read().decode(errors='replace')}")
+    except (urllib.error.URLError, OSError) as exc:
+        return None, f"cover PUT failed: {exc}"
+    return up["publicUrl"], None
+
+
+def plan_extras(harvest, title, suno_id):
+    """What the harvest adds to this post: (cover_url, lyrics). Prints why."""
+    if harvest is None:
+        return None, None
+    songs = load_harvest(harvest)
+    print(f"harvest: {len(songs)} songs in {harvest}")
+    song, how = match_song(songs, title, suno_id)
+    if not song:
+        print(f"suno match: none for title {title!r}; "
+              "gradient cover, no lyrics")
+        return None, None
+    print(f"suno match: {song_line(song)} (by {how})")
+    cover_url = still_cover_url(song)
+    if cover_url:
+        print(f"cover: {cover_url}")
+    else:
+        print("cover: the matched song has no still image; gradient cover")
+    lyrics, why = song_lyrics(song)
+    if lyrics:
+        print(f"lyrics: sending {len(lyrics.splitlines())} lines "
+              f"({why})")
+    else:
+        print(f"lyrics: not sent; {why}")
+    return cover_url, lyrics
+
+
 def cmd_list(tok, uid):
     rows = fetch_all_rows(
         tok, f"{SB}/rest/v1/tracks?artist_id=eq.{uid}"
@@ -152,7 +346,8 @@ def cmd_list(tok, uid):
               f"{row['title']}  {row['audio_url'] or ''}")
 
 
-def cmd_post(tok, uid, path, title, publish, dry):
+def cmd_post(tok, uid, path, title, publish, dry, harvest=None,
+             suno_id=None):
     if not os.path.exists(path):
         die(f"no such file: {path}")
     mime = "audio/wav"
@@ -164,11 +359,28 @@ def cmd_post(tok, uid, path, title, publish, dry):
 
     print(f"title={title!r} duration={duration} slug={slug}")
     print(f"r2 object={obj} size={size} mime={mime}")
+    cover_url, lyrics = plan_extras(harvest, title, suno_id)
 
     if dry:
+        if cover_url:
+            print(f"dry run: would upload cover {cover_url}")
+        print(f"dry run: lyrics {'would' if lyrics else 'would not'} "
+              "be sent")
         print("dry run: would upload, insert release+track"
               f"{', publish' if publish else ''}; nothing sent")
         return
+
+    cover = None
+    if cover_url:
+        data, mime_or_why = fetch_still(cover_url)
+        if data is None:
+            print(f"cover: not used, {mime_or_why}; gradient cover")
+        else:
+            cover, why = upload_cover(tok, uid, data, mime_or_why)
+            if cover:
+                print(f"cover uploaded -> {cover}")
+            else:
+                print(f"cover: not used, {why}; gradient cover")
 
     up = http("POST", f"{SITE}/api/create-r2-upload",
               {"fileName": obj, "contentType": mime, "size": size,
@@ -192,6 +404,7 @@ def cmd_post(tok, uid, path, title, publish, dry):
     rel = http("POST", f"{SB}/rest/v1/releases",
                {"artist_id": uid, "artist_name": ARTIST, "title": title,
                 "release_type": "single", "cover_gradient": grad,
+                **({"cover_image_url": cover} if cover else {}),
                 "visibility": "private", "slug": slug,
                 "description": SENTINEL},
                headers={**bearer(tok), "Prefer": "return=representation"})
@@ -202,7 +415,10 @@ def cmd_post(tok, uid, path, title, publish, dry):
     trk = http("POST", f"{SB}/rest/v1/tracks",
                {"release_id": rel_id, "title": title, "slug": slug,
                 "artist_id": uid, "artist_name": ARTIST,
-                "cover_gradient": grad, "audio_url": audio_url,
+                "cover_gradient": grad,
+                **({"cover_image_url": cover} if cover else {}),
+                **({"lyrics": lyrics} if lyrics else {}),
+                "audio_url": audio_url,
                 "streaming_audio_url": audio_url, "source_audio_url": audio_url,
                 "source_audio_mime": mime, "transcoding_status": "ready",
                 "duration": duration, "track_number": 1, "tags": [],
@@ -264,8 +480,9 @@ def main():
     global ARTIST
     args = sys.argv[1:]
     if not args:
-        die("usage: aethr_post.py list | post <file> [--title T] [--publish] "
-            "[--dry-run]")
+        die("usage: aethr_post.py list | private | publish <id-or-title> | "
+            "post <file> [--title T] [--publish] [--dry-run] "
+            "[--harvest suno.json [--suno-id ID]]")
     cfg = read_config()
     ARTIST = cfg["artist_name"]
     cmd = args[0]
@@ -284,11 +501,20 @@ def main():
     if cmd != "post":
         die(f"unknown command {cmd!r}")
     rest = args[1:]
-    title = None
+    title = harvest = suno_id = None
     publish = dry = False
     path = None
     i = 0
     while i < len(rest):
+        if rest[i] in ("--harvest", "--suno-id"):
+            if i + 1 >= len(rest):
+                die(f"{rest[i]} needs a value")
+            if rest[i] == "--harvest":
+                harvest = rest[i + 1]
+            else:
+                suno_id = rest[i + 1]
+            i += 2
+            continue
         if rest[i] == "--title" and i + 1 < len(rest):
             title = rest[i + 1]
             i += 2
@@ -302,7 +528,10 @@ def main():
         i += 1
     if not path:
         die("post needs a file path")
-    cmd_post(tok, uid, path, title or clean_title(path), publish, dry)
+    if suno_id and not harvest:
+        die("--suno-id needs --harvest")
+    cmd_post(tok, uid, path, title or clean_title(path), publish, dry,
+             harvest, suno_id)
 
 
 if __name__ == "__main__":

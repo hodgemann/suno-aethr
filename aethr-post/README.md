@@ -10,6 +10,13 @@ The flow mirrors the site's app:
 4. Insert a `tracks` row: release id, title, slug, artist id, artist name, cover gradient, audio URL (also stored as the streaming and source URLs), source MIME, `transcoding_status: "ready"`, duration (`M:SS`), `track_number: 1`, empty tags, `visibility: "private"`.
 5. `--publish` only: PATCH `visibility` to `"public"` on the release and the track.
 
+With `--harvest`, a cover step runs before step 2, and both inserts can carry more fields:
+
+- Cover: the matched song's still image is uploaded by the site's own cover flow. That is `POST /api/create-r2-upload` with `{kind: "image", folder: "covers", fileName, contentType, size, moderationImage}`, where `moderationImage` is the image as a data URL, followed by a PUT of the bytes. The returned `publicUrl` goes into `cover_image_url` on the release and on the track. `cover_gradient` is still set, as the site sets it too.
+- Lyrics: real lyrics go into the track's `lyrics` column. The site's Edit Track form writes that column, and the track page shows it.
+
+These field names and calls were checked against the current app bundle on 2026-12-13 (`App-D4O4OjNJ.js`, `EditTrackModal-BFQoX-rj.js`, `TrackDetailView-zKT50yEt.js`).
+
 The Supabase URL and the `sb_publishable_` client key in `aethr_post.py` are the site's public browser configuration, taken from the site's own app bundle. They stay in the program so a checkout can sign in. They are not a password.
 
 ## Setup
@@ -31,6 +38,8 @@ python3 aethr_post.py list
 python3 aethr_post.py private
 python3 aethr_post.py post /path/to/track.wav --dry-run
 python3 aethr_post.py post /path/to/track.wav [--title "Track title"] [--publish]
+python3 aethr_post.py post /path/to/track.wav --harvest suno-<handle>-<date>.json --dry-run
+python3 aethr_post.py post /path/to/track.wav --harvest suno.json [--suno-id <id-or-suno-url>]
 python3 aethr_post.py publish <id-or-title>
 ```
 
@@ -38,15 +47,36 @@ python3 aethr_post.py publish <id-or-title>
 - `private` lists the account's private tracks with ids.
 - `post` uploads the file and inserts the release and the track. Without `--publish` both stay private, so the rows can be checked in the site UI first. With `--publish`, both become public.
 - `--title` replaces the title taken from the filename. Trailing `+` markers on the filename are stripped when the title is taken from the name.
-- `--dry-run` prints what would be sent and does not upload or insert.
+- `--dry-run` prints what would be sent and does not upload or insert. With `--harvest` it also prints the matched song, the cover URL it would upload, and whether lyrics would be sent. It does not download the cover.
+- `--harvest PATH` takes a JSON written by `suno-crawl/suno_crawl.py`. That JSON is catalog metadata only. Neither program downloads Suno audio, and the WAV you post is your own file. See *Cover art and lyrics from a Suno harvest* below.
+- `--suno-id ID` picks the harvest song by its Suno id (or its `https://suno.com/song/<id>` URL) instead of by title. It needs `--harvest`.
 - `publish <id-or-title>` sets an existing private track, and its release, to public. Ids come from `private`.
 
 The WAV folder is whatever path you pass. The program reads that file and does not modify it. Duration comes from the WAV header (`wave` in the standard library).
 
-`cover_gradient` is a CSS gradient chosen from a small palette. The site draws gradient covers when no image is uploaded. `cover_image_url` is left unset.
+`cover_gradient` is a CSS gradient chosen from a small palette. The site draws gradient covers when no image is uploaded. Without a harvest cover, `cover_image_url` is left unset.
+
+## Cover art and lyrics from a Suno harvest
+
+A post without `--harvest` works exactly as before: gradient cover, no lyrics, empty tags.
+
+With `--harvest`, the post looks for its song in the harvest:
+
+- **Match.** A song matches when its title equals the title the post will use. That is `--title`, or the filename with trailing `+` markers stripped. Case and repeated spaces are ignored. `--suno-id` matches by id instead. Suno often makes two songs with the same title. When more than one matches, the program stops before sending anything, lists their ids, and asks for `--suno-id`. An id that is not in the harvest also stops it.
+- **Cover.** The program uses the still image, `cover_url`, or else `cover_url_base`. It never uses `video_cover_url` or `video_url`, and it skips any URL that ends in a video extension. The image is downloaded from Suno and must be a JPEG, PNG, or WebP of at most 10 MB, which is the site's own cover limit. It is uploaded as it is, without resizing.
+- **Lyrics.** `lyrics_prompt` is Suno's `metadata.prompt`. For some songs it holds lyrics, and for others a generation prompt. It is sent as lyrics only when the song is not marked instrumental (`has_vocal` is not false) and the text reads as lyrics: a line that is only a section tag such as `[Verse]` or `[Chorus]`, or at least four lines with nine in ten of them 80 characters or shorter. A one-paragraph description is treated as a prompt and is not sent.
+
+The program prints which of these happened:
+
+- `suno match: none ...`: gradient cover, no lyrics.
+- `cover: the matched song has no still image`: gradient cover.
+- `lyrics: not sent; ...`, with the reason.
+- `cover: not used, ...`: the download failed, the file was not a still image, or the site refused it (HTTP 422 from its image check). The post goes on with the gradient.
 
 If the track insert fails, the sentinel release is deleted.
 
-Not implemented: multi-track releases, cover-image upload, un-publish, and delete. The site UI remains the place for those.
+Not implemented: multi-track releases, cover upload from a local image file, un-publish, and delete. The site UI remains the place for those.
+
+Tests (no network): `python3 -m unittest -v test_aethr_post` from this directory.
 
 If the site changes its schema or endpoints, re-check the current app bundle linked from the page HTML.
