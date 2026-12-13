@@ -92,7 +92,7 @@ The page stores long lyrics (about 1,000 characters and up) in a separate text b
 
 ![The viewer grid: creator header, search, filters, and a card per song](../docs/viewer-example.jpg)
 
-*The page make_viewer.py creates from a harvest — one self-contained HTML file, opened in a browser.*
+*The page make_viewer.py creates from a harvest — one self-contained HTML file.*
 
 `--matches FILE.tsv` adds playable music. Each line is `<audio path or filename><TAB><Suno song id or URL>`. A bare filename is joined to `--wav-dir`. The audio files are never opened, listed or checked when the page is made, and every player loads nothing until you press play, so opening the page does not touch the drive they are on. Links are relative to the page, so they keep working when the page is opened through another path, for example from Windows through `\\wsl.localhost`.
 

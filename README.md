@@ -4,7 +4,7 @@ Two tools. One reads a public [Suno](https://suno.com) creator catalog. The othe
 
 ![The viewer page: creator header, search, filters, and a card per song](docs/viewer-example.jpg)
 
-*The page make_viewer.py creates from a harvest — one self-contained HTML file, opened in a browser.*
+*The page make_viewer.py creates from a harvest — one self-contained HTML file.*
 
 The scraper needs no API key. The uploader's password stays in a credentials file outside this repository.
 
