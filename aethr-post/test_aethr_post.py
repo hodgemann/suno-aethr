@@ -206,7 +206,7 @@ class DryRun(unittest.TestCase):
         self.assertIn("would upload cover "
                       "https://cdn.example/image_large_a.jpeg", out)
         self.assertIn("lyrics would be sent", out)
-        self.assertNotIn("mp4", out)
+        self.assertNotIn(".mp4", out)  # temp dir names never hold "."
 
     def test_dry_run_without_match(self):
         out = self.run_post(self.harvest, "Something Else")
@@ -336,6 +336,208 @@ class LivePathPayloads(DryRun):
         self.assertEqual(rows["tracks"]["lyrics"], LYRICS)
 
 
+class Attach(unittest.TestCase):
+    """attach: cover and lyrics onto an existing track, nothing else."""
+
+    setUp = DryRun.setUp
+    tearDown = DryRun.tearDown
+
+    TRACK = {"id": "trk1", "release_id": "rel1", "title": "Night Drive",
+             "visibility": "private", "cover_image_url": None, "lyrics": None}
+
+    def fake(self, track=None, extra=()):
+        sent = []
+        rows = [dict(self.TRACK if track is None else track), *extra]
+
+        class Resp(io.BytesIO):
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def urlopen(req, timeout=None):
+            body = req.data
+            sent.append((req.get_method(), req.full_url, body))
+            url = req.full_url
+            if req.get_method() == "GET" and "/rest/v1/tracks?" in url:
+                return Resp(json.dumps(rows).encode())
+            if url.startswith("https://cdn.example/"):
+                return Resp(b"\xff\xd8\xff\xe0" + b"j" * 100)
+            if url.endswith("/api/create-r2-upload"):
+                return Resp(json.dumps({
+                    "uploadUrl": "https://r2.example/put-image",
+                    "publicUrl": "https://pub.example/image"}).encode())
+            if url.startswith("https://r2.example/"):
+                return Resp(b"")
+            if req.get_method() == "PATCH" and "/rest/v1/tracks?" in url:
+                return Resp(json.dumps(
+                    [{**rows[0], **json.loads(body)}]).encode())
+            if req.get_method() == "PATCH" and "/rest/v1/releases?" in url:
+                return Resp(b'[{"id": "rel1"}]')
+            raise AssertionError(f"unexpected {req.get_method()} {url}")
+        return sent, urlopen
+
+    def run_attach(self, ident="Night Drive", track=None, extra=(),
+                   dry=False, suno_id=None):
+        sent, urlopen = self.fake(track, extra)
+        out = io.StringIO()
+        with mock.patch.object(M.urllib.request, "urlopen", urlopen), \
+                contextlib.redirect_stdout(out):
+            M.cmd_attach("tok", "uid", ident, self.harvest, suno_id, dry)
+        return sent, out.getvalue()
+
+    def run_attach_die(self, ident, track=None, extra=()):
+        sent, urlopen = self.fake(track, extra)
+        err = io.StringIO()
+        with mock.patch.object(M.urllib.request, "urlopen", urlopen), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(err):
+            with self.assertRaises(SystemExit):
+                M.cmd_attach("tok", "uid", ident, self.harvest)
+        return sent, err.getvalue()
+
+    def track_patch(self, sent):
+        patches = [(u, json.loads(b)) for m, u, b in sent
+                   if m == "PATCH" and "/rest/v1/tracks?" in u]
+        self.assertEqual(len(patches), 1)
+        return patches[0]
+
+    def test_dry_run_only_reads_rows(self):
+        sent, out = self.run_attach(dry=True)
+        self.assertTrue(sent)
+        self.assertTrue(all(m == "GET" and "/rest/v1/tracks?" in u
+                            for m, u, _ in sent))
+        self.assertIn("https://cdn.example/image_large_a.jpeg", out)
+        self.assertIn("dry run", out)
+        self.assertIn("lines", out)
+        self.assertNotIn(".mp4", out)  # temp dir names never hold "."
+
+    def test_lookup_by_id_and_case_insensitive_title(self):
+        for ident in ("trk1", "night drive", "NIGHT DRIVE"):
+            sent, out = self.run_attach(ident=ident, dry=True)
+            self.assertIn("(trk1)", out)
+            self.assertTrue(all(m == "GET" for m, _, _ in sent))
+
+    def test_empty_track_patches_track_and_release(self):
+        sent, out = self.run_attach()
+        url, patch = self.track_patch(sent)
+        self.assertIn("id=eq.trk1", url)
+        self.assertIn("artist_id=eq.uid", url)
+        self.assertEqual(patch, {"cover_image_url":
+                                 "https://pub.example/image",
+                                 "lyrics": LYRICS})
+        rel = [(u, json.loads(b)) for m, u, b in sent
+               if m == "PATCH" and "/rest/v1/releases?" in u]
+        self.assertEqual(len(rel), 1)
+        self.assertIn("id=eq.rel1", rel[0][0])
+        self.assertIn("artist_id=eq.uid", rel[0][0])
+        self.assertEqual(rel[0][1],
+                         {"cover_image_url": "https://pub.example/image"})
+        posts = [(u, json.loads(b)) for m, u, b in sent if m == "POST"]
+        self.assertEqual(len(posts), 1)
+        self.assertTrue(posts[0][0].endswith("/api/create-r2-upload"))
+        self.assertEqual(posts[0][1]["kind"], "image")
+        self.assertFalse(any(m == "DELETE" for m, _, _ in sent))
+        self.assertFalse(any("mp4" in u for _, u, _ in sent))
+        self.assertIn("track updated: trk1", out)
+
+    def test_track_patch_carries_prefer_and_bearer(self):
+        sent, urlopen = self.fake()
+        seen = {}
+
+        def watch(req, timeout=None):
+            if req.get_method() == "PATCH" and "/rest/v1/tracks?" in req.full_url:
+                seen.update(req.headers)
+            return urlopen(req, timeout)
+        with mock.patch.object(M.urllib.request, "urlopen", watch), \
+                contextlib.redirect_stdout(io.StringIO()):
+            M.cmd_attach("tok", "uid", "trk1", self.harvest)
+        self.assertEqual(seen.get("Prefer"), "return=representation")
+        self.assertEqual(seen.get("Authorization"), "Bearer tok")
+
+    def test_different_lyrics_are_updated_with_line_counts(self):
+        sent, out = self.run_attach(
+            track={**self.TRACK, "lyrics": "one\ntwo"})
+        _, patch = self.track_patch(sent)
+        self.assertEqual(patch["lyrics"], LYRICS)
+        self.assertIn(f"2 lines -> {len(LYRICS.splitlines())} lines", out)
+
+    def test_equal_lyrics_are_not_sent(self):
+        sent, out = self.run_attach(track={**self.TRACK, "lyrics": LYRICS})
+        _, patch = self.track_patch(sent)
+        self.assertEqual(set(patch), {"cover_image_url"})
+        self.assertIn("lyrics: already set", out)
+
+    def test_different_cover_is_replaced(self):
+        sent, out = self.run_attach(
+            track={**self.TRACK, "lyrics": LYRICS,
+                   "cover_image_url": "https://old.example/c.jpeg"})
+        _, patch = self.track_patch(sent)
+        self.assertEqual(patch, {"cover_image_url":
+                                 "https://pub.example/image"})
+        self.assertIn("https://old.example/c.jpeg", out)
+        self.assertIn("https://pub.example/image", out)
+
+    def test_nothing_to_change_sends_no_patch(self):
+        sent, out = self.run_attach(
+            track={**self.TRACK, "lyrics": LYRICS,
+                   "cover_image_url":
+                       "https://cdn.example/image_large_a.jpeg"})
+        self.assertTrue(all(m == "GET" for m, _, _ in sent))
+        self.assertIn("nothing to change", out)
+        self.assertIn("cover: already set", out)
+        self.assertIn("lyrics: already set", out)
+
+    def test_no_release_patch_without_release_id(self):
+        sent, _ = self.run_attach(track={**self.TRACK, "release_id": None})
+        self.track_patch(sent)
+        self.assertFalse(any("/rest/v1/releases?" in u for _, u, _ in sent))
+
+    def test_ambiguous_title_dies_listing_ids(self):
+        sent, err = self.run_attach_die(
+            "Night Drive", extra=[{**self.TRACK, "id": "trk2"}])
+        self.assertIn("trk1", err)
+        self.assertIn("trk2", err)
+        self.assertTrue(all(m == "GET" for m, _, _ in sent))
+
+    def test_unknown_track_dies(self):
+        sent, err = self.run_attach_die("No Such Song")
+        self.assertIn("no track matches", err)
+        self.assertTrue(all(m == "GET" for m, _, _ in sent))
+
+    def test_video_cover_and_caption_are_never_used(self):
+        s = song(lyrics="", art={"cover_image_large_url": None,
+                                 "cover_image_url": None})
+        with open(self.harvest, "w") as fh:
+            json.dump(harvest(s), fh)
+        sent, out = self.run_attach()
+        self.assertTrue(all(m == "GET" for m, _, _ in sent))
+        self.assertIn("lyrics: not sent", out)
+        self.assertIn("nothing to change", out)
+        self.assertNotIn(s["caption"], out)
+        self.assertNotIn(".mp4", out)  # temp dir names never hold "."
+
+    def test_empty_patch_reply_dies(self):
+        sent, urlopen = self.fake()
+
+        def empty(req, timeout=None):
+            if req.get_method() == "PATCH" and "/rest/v1/tracks?" in req.full_url:
+                sent.append(("PATCH", req.full_url, req.data))
+                return io.BytesIO(b"[]")
+            return urlopen(req, timeout)
+        err = io.StringIO()
+        with mock.patch.object(M.urllib.request, "urlopen", empty), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(err):
+            with self.assertRaises(SystemExit):
+                M.cmd_attach("tok", "uid", "trk1", self.harvest)
+        self.assertIn("track update returned nothing", err.getvalue())
+        self.assertFalse(any("/rest/v1/releases?" in u for _, u, _ in sent))
+
+
 def serve(handler):
     """A local HTTP server on a free port, in a thread."""
     srv = http.server.HTTPServer(("127.0.0.1", 0), handler)
@@ -351,6 +553,15 @@ class Quiet(http.server.BaseHTTPRequestHandler):
 class Arguments(unittest.TestCase):
     """Every word is checked before the credentials are read or sent."""
 
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.cwd = os.getcwd()
+        os.chdir(self.tmp.name)
+        self.addCleanup(os.chdir, self.cwd)
+        for name in ("a.wav", "b.wav"):
+            open(name, "wb").close()
+
     def run_main(self, *argv):
         calls = []
         err = io.StringIO()
@@ -362,6 +573,10 @@ class Arguments(unittest.TestCase):
                                   ("tok", "uid")), \
                 mock.patch.object(M, "cmd_post",
                                   lambda *a: calls.append(("post", a))), \
+                mock.patch.object(M, "cmd_attach",
+                                  lambda *a: calls.append(("attach", a))), \
+                mock.patch.object(M, "cmd_publish",
+                                  lambda *a: calls.append(("publish", a))), \
                 mock.patch.object(M.sys, "argv", ["aethr_post.py", *argv]), \
                 contextlib.redirect_stderr(err):
             try:
@@ -377,10 +592,36 @@ class Arguments(unittest.TestCase):
             self.assertIn("unknown option", err)
             self.assertIn("nothing was sent", err)
 
-    def test_second_file_stops(self):
-        calls, err = self.run_main("post", "a.wav", "b.wav")
+    def test_several_files_are_each_posted(self):
+        calls, _ = self.run_main("post", "a.wav", "b.wav", "--dry-run")
+        self.assertEqual(calls, ["config", "login",
+            ("post", ("tok", "uid", "a.wav", "a", False, True, None, None)),
+            ("post", ("tok", "uid", "b.wav", "b", False, True, None, None))])
+
+    def test_missing_file_stops_before_any_upload(self):
+        calls, err = self.run_main("post", "a.wav", "gone.wav")
         self.assertEqual(calls, ["exit"])
-        self.assertIn("one file", err)
+        self.assertIn("gone.wav", err)
+
+    def test_title_or_suno_id_with_several_files_stops(self):
+        for opt in (("--title", "T"), ("--harvest", "h.json",
+                                       "--suno-id", ID_A)):
+            calls, err = self.run_main("post", "a.wav", "b.wav", *opt)
+            self.assertEqual(calls, ["exit"], opt)
+            self.assertIn("names one song", err)
+
+    def test_several_tracks_are_each_published(self):
+        calls, _ = self.run_main("publish", "My Song", "trk2")
+        self.assertEqual(calls[2:], [("publish", ("tok", "uid", "My Song")),
+                                     ("publish", ("tok", "uid", "trk2"))])
+
+    def test_version(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            calls, _ = self.run_main("--version")
+        self.assertEqual(calls, ["exit"])
+        self.assertEqual(out.getvalue().strip(),
+                         f"aethr_post.py {M.__version__}")
 
     def test_title_without_value_stops(self):
         calls, err = self.run_main("post", "a.wav", "--title")
@@ -389,7 +630,7 @@ class Arguments(unittest.TestCase):
 
     def test_bad_command_and_extra_words_do_not_log_in(self):
         for argv in (("bogus",), ("list", "x"), ("publish",),
-                     ("publish", "My", "Song")):
+                     ("publish", "--now", "x")):
             calls, _ = self.run_main(*argv)
             self.assertEqual(calls, ["exit"], argv)
 
@@ -400,6 +641,42 @@ class Arguments(unittest.TestCase):
         self.assertEqual(calls[:2], ["config", "login"])
         self.assertEqual(calls[2], ("post", ("tok", "uid", "a.wav", "T",
                                              True, True, "h.json", ID_A)))
+
+    def test_attach_without_harvest_stops(self):
+        calls, err = self.run_main("attach", "trk1")
+        self.assertEqual(calls, ["exit"])
+        self.assertIn("attach needs --harvest", err)
+
+    def test_attach_unknown_option_stops_before_login(self):
+        for opt in ("--replace", "--publish", "--title", "--dryrun"):
+            calls, err = self.run_main("attach", "trk1", "--harvest",
+                                       "h.json", opt)
+            self.assertEqual(calls, ["exit"], opt)
+            self.assertIn("unknown option", err)
+            self.assertIn("nothing was sent", err)
+
+    def test_attach_missing_value_and_extra_words_stop(self):
+        for argv in (("attach",),
+                     ("attach", "--harvest", "h.json"),
+                     ("attach", "trk1", "--harvest"),
+                     ("attach", "trk1", "trk2", "--harvest", "h.json",
+                      "--suno-id", ID_A),
+                     ("attach", "trk1", "--harvest", "h.json", "--suno-id")):
+            calls, _ = self.run_main(*argv)
+            self.assertEqual(calls, ["exit"], argv)
+
+    def test_good_attach_line(self):
+        calls, _ = self.run_main("attach", "My Song", "--harvest", "h.json",
+                                 "--suno-id", ID_A, "--dry-run")
+        self.assertEqual(calls[:2], ["config", "login"])
+        self.assertEqual(calls[2], ("attach", ("tok", "uid", "My Song",
+                                               "h.json", ID_A, True)))
+
+    def test_several_tracks_are_each_attached(self):
+        calls, _ = self.run_main("attach", "One", "Two", "--harvest", "h.json")
+        self.assertEqual(calls[2:], [
+            ("attach", ("tok", "uid", "One", "h.json", None, False)),
+            ("attach", ("tok", "uid", "Two", "h.json", None, False))])
 
 
 class Redirects(unittest.TestCase):

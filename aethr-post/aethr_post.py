@@ -21,6 +21,12 @@ is uploaded the way the site uploads a cover (checked against the bundle
 The harvest's lyrics field goes in tracks.lyrics, the column the site's Edit Track form
 writes (EditTrackModal-BFQoX-rj.js) and the track page shows.
 
+`attach` adds that same cover and lyrics to a track already on the site
+(uploaded without --harvest, or by the site itself): it PATCHes only the
+changed cover_image_url / lyrics fields on the existing track, and the
+release's cover_image_url when the cover changed. No audio is re-uploaded
+and no rows are created.
+
 Credentials live in ~/.config/aethrmusik/credentials (chmod 600, key=value):
     email=
     password=
@@ -28,8 +34,14 @@ Credentials live in ~/.config/aethrmusik/credentials (chmod 600, key=value):
 
 The password is never stored in this repository. Stdlib only. Usage:
     aethr_post.py list
-    aethr_post.py post /path/to/track.wav [--title T] [--publish] [--dry-run]
-                  [--harvest suno.json [--suno-id ID]]
+    aethr_post.py post /path/to/track.wav... [--title T] [--publish]
+                  [--dry-run] [--harvest suno.json [--suno-id ID]]
+    aethr_post.py attach <id-or-title>... --harvest suno.json
+                  [--suno-id ID] [--dry-run]
+    aethr_post.py publish <id-or-title>...
+    aethr_post.py --version
+Several files or tracks are handled one after another. --title and
+--suno-id name one song, so they go with a single file or track.
 """
 import base64
 import json
@@ -48,6 +60,7 @@ SB = "https://vvklgktmdbyjkxhonniq.supabase.co"
 SITE = "https://aethrmusik.com"
 PUBLISHABLE = "sb_publishable_XbcuDczh4v7ZClT0fvz0xQ_JfrhC1rL"
 SENTINEL = "Uploaded for a radio show."
+__version__ = "0.7.0"
 HARVEST_FORMAT = 3  # suno_crawl.py FORMAT
 # The site refuses cover images over 10 MB (Fy in the app bundle).
 SITE_IMAGE_MAX = 10 * 1024 * 1024
@@ -522,18 +535,23 @@ def cmd_private(tok, uid):
               f"release={row['release_id']}  {row['title']}")
 
 
-def cmd_publish(tok, uid, ident):
+def find_track(tok, uid, ident, select="id,release_id,title,visibility"):
+    """The one track matching an id or an exact title (case-insensitive).
+    Dies when none or more than one matches."""
     rows = fetch_all_rows(
         tok, f"{SB}/rest/v1/tracks?artist_id=eq.{uid}"
-             "&select=id,release_id,title,visibility"
-             "&order=created_at.desc")
+             f"&select={select}&order=created_at.desc")
     hits = [r for r in rows if r["id"] == ident
             or r["title"].lower() == ident.lower()]
     if not hits:
         die(f"no track matches {ident!r}; use `private` to list ids")
     if len(hits) > 1:
         die(f"ambiguous {ident!r}: " + ", ".join(h["id"] for h in hits))
-    row = hits[0]
+    return hits[0]
+
+
+def cmd_publish(tok, uid, ident):
+    row = find_track(tok, uid, ident)
     http("PATCH", f"{SB}/rest/v1/tracks?id=eq.{row['id']}",
          {"visibility": "public"}, headers=bearer(tok))
     if row["release_id"]:
@@ -542,34 +560,113 @@ def cmd_publish(tok, uid, ident):
     print(f"published: {row['title']} ({row['id']})")
 
 
+def cmd_attach(tok, uid, ident, harvest, suno_id=None, dry=False):
+    """Add the matched Suno song's still cover and lyrics to an existing
+    track. Only changed fields are PATCHed; no audio, no new rows."""
+    row = find_track(tok, uid, ident,
+                     select="id,release_id,title,visibility,"
+                            "cover_image_url,lyrics")
+    track_id = row["id"]
+    print(f"track: {row['title']!r} ({track_id})")
+    cover_url, lyrics = plan_extras(harvest, row["title"], suno_id)
+
+    old_cover = row.get("cover_image_url")
+    old_lyrics = row.get("lyrics") or ""
+    cover_change = bool(cover_url) and cover_url != old_cover
+    lyrics_change = bool(lyrics) and lyrics != old_lyrics
+    if cover_url and not cover_change:
+        print(f"cover: already set to {cover_url}")
+    if lyrics and not lyrics_change:
+        print(f"lyrics: already set ({len(lyrics.splitlines())} lines)")
+    if lyrics_change:
+        print(f"lyrics: {len(old_lyrics.splitlines())} lines -> "
+              f"{len(lyrics.splitlines())} lines")
+
+    if dry:
+        if cover_change:
+            print(f"dry run: cover {old_cover or '(none)'} -> "
+                  f"uploaded copy of {cover_url}")
+        if cover_change or lyrics_change:
+            print("dry run: would PATCH the track"
+                  + (", release cover"
+                     if cover_change and row["release_id"] else "")
+                  + "; nothing sent")
+        else:
+            print("dry run: nothing to change; nothing sent")
+        return
+
+    if not cover_change and not lyrics_change:
+        print("nothing to change; no PATCH sent")
+        return
+
+    patch = {}
+    if cover_change:
+        data, mime_or_why = fetch_still(cover_url)
+        if data is None:
+            print(f"cover: not used, {mime_or_why}")
+        else:
+            cover, why = upload_cover(tok, uid, data, mime_or_why)
+            if cover:
+                print(f"cover: {old_cover or '(none)'} -> {cover}")
+                patch["cover_image_url"] = cover
+            else:
+                print(f"cover: not used, {why}")
+    if lyrics_change:
+        patch["lyrics"] = lyrics
+    if not patch:
+        print("nothing to change; no PATCH sent")
+        return
+    updated = http(
+        "PATCH", f"{SB}/rest/v1/tracks?id=eq.{track_id}&artist_id=eq.{uid}",
+        patch, headers={**bearer(tok), "Prefer": "return=representation"})
+    if not updated:
+        die("track update returned nothing")
+    print(f"track updated: {track_id} ({', '.join(sorted(patch))})")
+    if "cover_image_url" in patch and row["release_id"]:
+        http("PATCH",
+             f"{SB}/rest/v1/releases?id=eq.{row['release_id']}"
+             f"&artist_id=eq.{uid}",
+             {"cover_image_url": patch["cover_image_url"]},
+             headers=bearer(tok))
+        print(f"release cover updated: {row['release_id']}")
+
+
 ARTIST = ""
-USAGE = ("usage: aethr_post.py list | private | publish <id-or-title> | "
-         "post <file> [--title T] [--publish] [--dry-run] "
-         "[--harvest suno.json [--suno-id ID]]")
+USAGE = ("usage: aethr_post.py --version | list | private | "
+         "publish <id-or-title>... | "
+         "post <file>... [--title T] [--publish] [--dry-run] "
+         "[--harvest suno.json [--suno-id ID]] | "
+         "attach <id-or-title>... --harvest suno.json [--suno-id ID] "
+         "[--dry-run]")
 
 
 def parse_args(args):
     """(command, options). Every word is checked before anything is sent:
     an unknown option, such as a misspelt --dry-run, stops the program
-    instead of being skipped."""
+    instead of being skipped. post, attach and publish take one or more
+    files or tracks and handle each in turn."""
     if not args:
         die(USAGE)
+    if args[0] == "--version":
+        print(f"aethr_post.py {__version__}")
+        sys.exit(0)
     cmd, rest = args[0], args[1:]
     if cmd in ("list", "private"):
         if rest:
             die(f"{cmd} takes no arguments, got {' '.join(rest)!r}")
         return cmd, {}
-    if cmd == "publish":
-        if len(rest) != 1:
-            die("publish needs exactly one track id or exact title "
-                "(quote a title with spaces)")
-        return cmd, {"ident": rest[0]}
-    if cmd != "post":
+    if cmd not in ("post", "attach", "publish"):
         die(f"unknown command {cmd!r}\n{USAGE}")
     opts = {"title": None, "harvest": None, "suno_id": None,
-            "publish": False, "dry": False, "path": None}
-    values = {"--title": "title", "--harvest": "harvest",
-              "--suno-id": "suno_id"}
+            "publish": False, "dry": False, "targets": []}
+    values, flags = {}, {}
+    if cmd in ("post", "attach"):
+        values = {"--harvest": "harvest", "--suno-id": "suno_id"}
+        flags = {"--dry-run": "dry"}
+    if cmd == "post":
+        values["--title"] = "title"
+        flags["--publish"] = "publish"
+    what = "a file path" if cmd == "post" else "a track id or exact title"
     i = 0
     while i < len(rest):
         word = rest[i]
@@ -579,21 +676,29 @@ def parse_args(args):
             opts[values[word]] = rest[i + 1]
             i += 2
             continue
-        if word == "--publish":
-            opts["publish"] = True
-        elif word == "--dry-run":
-            opts["dry"] = True
+        if word in flags:
+            opts[flags[word]] = True
         elif word.startswith("-"):
             die(f"unknown option {word!r}; nothing was sent\n{USAGE}")
-        elif opts["path"] is None:
-            opts["path"] = word
         else:
-            die(f"post takes one file; also got {word!r}; nothing was sent")
+            opts["targets"].append(word)
         i += 1
-    if not opts["path"]:
-        die("post needs a file path")
+    if not opts["targets"]:
+        die(f"{cmd} needs {what} (quote a title with spaces)")
+    # --title and --suno-id name one song, so they go with one target.
+    for flag, key in (("--title", "title"), ("--suno-id", "suno_id")):
+        if opts[key] and len(opts["targets"]) > 1:
+            die(f"{flag} names one song; give it with one "
+                f"{'file' if cmd == 'post' else 'track'}, not "
+                f"{len(opts['targets'])}; nothing was sent")
+    if cmd == "attach" and not opts["harvest"]:
+        die("attach needs --harvest")
     if opts["suno_id"] and not opts["harvest"]:
         die("--suno-id needs --harvest")
+    if cmd == "post":
+        missing = [p for p in opts["targets"] if not os.path.exists(p)]
+        if missing:
+            die("no such file: " + ", ".join(missing) + "; nothing was sent")
     return cmd, opts
 
 
@@ -608,11 +713,17 @@ def main():
     elif cmd == "private":
         cmd_private(tok, uid)
     elif cmd == "publish":
-        cmd_publish(tok, uid, opts["ident"])
+        for ident in opts["targets"]:
+            cmd_publish(tok, uid, ident)
+    elif cmd == "attach":
+        for ident in opts["targets"]:
+            cmd_attach(tok, uid, ident, opts["harvest"],
+                       opts["suno_id"], opts["dry"])
     else:
-        cmd_post(tok, uid, opts["path"],
-                 opts["title"] or clean_title(opts["path"]), opts["publish"],
-                 opts["dry"], opts["harvest"], opts["suno_id"])
+        for path in opts["targets"]:
+            cmd_post(tok, uid, path, opts["title"] or clean_title(path),
+                     opts["publish"], opts["dry"], opts["harvest"],
+                     opts["suno_id"])
 
 
 if __name__ == "__main__":

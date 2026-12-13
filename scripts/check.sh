@@ -58,7 +58,32 @@ sys.exit(1 if bad or not paths else 0)
 '
 }
 
+# The four programs carry one version, and CHANGELOG.md has an entry for it.
+same_version() {
+    "$PY" - "$ROOT" <<'EOF'
+import os, re, sys
+root = sys.argv[1]
+progs = ["suno-crawl/suno_crawl.py", "suno-crawl/verify_harvest.py",
+         "suno-crawl/make_viewer.py", "aethr-post/aethr_post.py"]
+found = {}
+for p in progs:
+    with open(os.path.join(root, p), encoding="utf-8") as fh:
+        m = re.search(r'^__version__ = "([^"]+)"', fh.read(), re.M)
+    found[p] = m.group(1) if m else None
+for p, v in found.items():
+    print(f"{p}: {v}")
+versions = set(found.values())
+if None in versions or len(versions) != 1:
+    sys.exit("the programs do not carry one version")
+version = versions.pop()
+with open(os.path.join(root, "CHANGELOG.md"), encoding="utf-8") as fh:
+    if not re.search(rf"^## {re.escape(version)}\b", fh.read(), re.M):
+        sys.exit(f"CHANGELOG.md has no '## {version}' entry")
+EOF
+}
+
 step "compile" compile_all
+step "version" same_version
 step "suno-crawl tests" "$PY" -m unittest discover -s "$ROOT/suno-crawl" -p 'test_*.py'
 step "aethr-post tests" "$PY" -m unittest discover -s "$ROOT/aethr-post" -p 'test_*.py'
 for h in ${harvests[@]+"${harvests[@]}"}; do

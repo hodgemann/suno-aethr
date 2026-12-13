@@ -11,14 +11,16 @@ Usage:
                    [--matches MATCHES.tsv] [--wav-dir DIR]
 
 --matches takes lines of  <wav path or filename><TAB><Suno song id or URL>
-(# starts a comment), the format of suno-confirmed-matches.tsv. A bare
+(# starts a comment). A bare
 filename is joined to --wav-dir. WAV files are never opened, listed or
 checked here: their paths are written into the page, and every player loads
-nothing until play is pressed. Links are relative to the page, so they work
-from a Linux browser and from Windows through \\\\wsl.localhost.
+nothing until play is pressed. Links are relative to the page, so they keep
+working when the page is opened through another path.
 
 The page is written next to the harvest as <harvest>.html unless --out is
-given. An existing page is never replaced: the new one gets _2, _3, ...
+given. Running it again rebuilds that page in place, so a new match shows up
+in the page already in use. Only a page this program made is replaced; any
+other file at that path is left alone and the page gets _2, _3, ...
 """
 import argparse
 import importlib.util
@@ -26,8 +28,10 @@ import json
 import os
 import re
 import sys
+import tempfile
 import urllib.parse
 
+__version__ = "0.7.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location(
     "suno_crawl", os.path.join(HERE, "suno_crawl.py"))
@@ -93,8 +97,49 @@ def html_escape(text):
                 .replace(">", "&gt;").replace('"', "&quot;"))
 
 
+# Every page carries this line, so a rebuild knows the page is its own.
+GENERATOR = '<meta name="generator" content="suno-aethr make_viewer">'
+# Pages made before GENERATOR existed carry this instead.
+OLD_PAGE_SIGN = '<script type="application/json" id="data">'
+
+
+def made_here(path):
+    """True when path is a page this program wrote."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            head = fh.read(64 * 1024)
+    except OSError:
+        return False
+    return GENERATOR in head or (OLD_PAGE_SIGN in head
+                                 and "song archive</title>" in head)
+
+
+def write_page(out, page):
+    """Write page to out and return the path used. A page this program made
+    is replaced in one step (a reader never sees half a page); a path held
+    by any other file is kept, and the page goes to the next free name."""
+    if os.path.exists(out) and made_here(out):
+        parent = os.path.dirname(os.path.abspath(out))
+        fd, tmp = tempfile.mkstemp(dir=parent, suffix=".html.tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(page)
+            os.replace(tmp, out)
+        except BaseException:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+            raise
+        return out
+    fh, out = crawl.create_new(out, encoding="utf-8")
+    with fh:
+        fh.write(page)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--version", action="version",
+                    version=f"%(prog)s {__version__}")
     ap.add_argument("harvest")
     ap.add_argument("--out", help="page path (default: <harvest>.html)")
     ap.add_argument("--matches", help="TSV of <wav><TAB><song id>")
@@ -111,9 +156,7 @@ def main():
     parent = os.path.dirname(os.path.abspath(out))
     os.makedirs(parent, exist_ok=True)
     page, unknown = build(data, matches, parent)
-    fh, out = crawl.create_new(out, encoding="utf-8")
-    with fh:
-        fh.write(page)
+    out = write_page(out, page)
     playable = sum(1 for s in data["songs"] if s["audio"])
     print(f"{len(data['songs'])} songs, {playable} playable -> {out}")
     for sid in unknown:
@@ -124,6 +167,7 @@ TEMPLATE = r"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="generator" content="suno-aethr make_viewer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
 <style>

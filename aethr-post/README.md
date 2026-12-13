@@ -40,8 +40,14 @@ python3 aethr_post.py post /path/to/track.wav --dry-run
 python3 aethr_post.py post /path/to/track.wav [--title "Track title"] [--publish]
 python3 aethr_post.py post /path/to/track.wav --harvest suno-<handle>-<date>.json --dry-run
 python3 aethr_post.py post /path/to/track.wav --harvest suno.json [--suno-id <id-or-suno-url>]
-python3 aethr_post.py publish <id-or-title>
+python3 aethr_post.py post one.wav two.wav three.wav --harvest suno.json --dry-run
+python3 aethr_post.py publish <id-or-title> [<id-or-title> ...]
+python3 aethr_post.py attach <id-or-title> --harvest suno-<handle>-<date>.json --dry-run
+python3 aethr_post.py attach <id-or-title> --harvest suno.json [--suno-id <id-or-suno-url>]
+python3 aethr_post.py --version
 ```
+
+`post`, `attach` and `publish` take one or more files or tracks and handle each in turn. With several, each song is matched by its own title; `--title` and `--suno-id` name one song, so they go with a single file or track. Every file is checked to exist before anything is sent.
 
 - `list` checks the login and prints the account's tracks with visibility. `list`, `private`, and `publish` keep requesting rows until the server returns a short page, so an account is not cut off at 50.
 - `private` lists the account's private tracks with ids.
@@ -51,8 +57,9 @@ python3 aethr_post.py publish <id-or-title>
 - `--harvest PATH` takes a JSON written by `suno-crawl/suno_crawl.py`. That JSON is catalog metadata only. Neither program downloads Suno audio, and the WAV you post is your own file. See *Cover art and lyrics from a Suno harvest* below.
 - `--suno-id ID` picks the harvest song by its Suno id (or its `https://suno.com/song/<id>` URL) instead of by title. It needs `--harvest`.
 - `publish <id-or-title>` sets an existing private track, and its release, to public. Ids come from `private`. Quote a title that has spaces.
+- `attach <id-or-title> --harvest PATH` adds the matched Suno song's still cover and lyrics to a track already on the site, without re-uploading audio. `--harvest` is required; `--suno-id` and `--dry-run` work as with `post`. See *Attach Suno info to a track already on the site* below.
 
-Every word on the command line is checked before the credentials file is read or anything is sent. An unknown option, such as a misspelt `--dry-run`, a second file after `post`, an option without its value, or extra words after `list`, `private` or `publish <id-or-title>`, stops the program with a message. Nothing is uploaded.
+Every word on the command line is checked before the credentials file is read or anything is sent. An unknown option (such as a misspelt `--dry-run`), an option without its value, a file that does not exist, `--title` or `--suno-id` with several files or tracks, `attach` without `--harvest`, or extra words after `list` or `private`, stops the program with a message. Nothing is uploaded.
 
 The WAV folder is whatever path you pass. The program reads that file and does not modify it. Duration comes from the WAV header (`wave` in the standard library).
 
@@ -78,6 +85,22 @@ The program prints which of these happened:
 - `cover: not used, ...`: the download failed, the file was not a still image, or the site refused it (HTTP 422 from its image check). The post goes on with the gradient.
 
 If the track insert fails, by an error status or an empty answer, the sentinel release is deleted.
+
+## Attach Suno info to a track already on the site
+
+A WAV posted without `--harvest` (or uploaded through the site) has a gradient cover and no lyrics. `attach` adds the matched Suno song's still cover and lyrics to that existing track. It never re-uploads audio and never creates rows.
+
+```bash
+python3 aethr_post.py attach "Night Drive" --harvest suno-<handle>-<date>.json --dry-run
+python3 aethr_post.py attach <track-id> --harvest suno.json [--suno-id <id-or-suno-url>]
+```
+
+- The track is found the same way `publish` finds it: an exact id, or an exact title ignoring case. No match stops; more than one match stops and lists the ids. Ids come from `private` or `list`.
+- The harvest song is matched by the track's title, or by `--suno-id`, with the same rules as `post` (see above). The cover is the still image only, never the cover video; the lyrics are the harvest's `lyrics` field only, never the caption or the style prompt.
+- Per field: if the track already carries exactly what the harvest gives, that field is reported as already set and not sent. Otherwise it is set — an empty field is filled, a different one is updated — and the old and new values are printed (for lyrics, line counts, not the text). There is no keep-existing option: `--dry-run` shows every change before anything is sent.
+- `--dry-run` prints the planned changes and sends nothing besides the login and the read of the track rows. No cover download, no upload, no PATCH.
+- A real run uploads the cover by the site's own image flow (https only, JPEG/PNG/WebP, the site's 10 MB limit). If the cover fails, the reason is printed and the lyrics still go on. Then one PATCH updates the track with only the changed fields (`cover_image_url` and/or `lyrics`), filtered by the track id and your artist id; an empty answer stops the program. When the cover changed and the track has a release, the release's `cover_image_url` is updated too. Visibility, audio, title, slug and every other field are left alone; nothing is deleted. If nothing changed, no PATCH is sent and the program says so.
+- The cover check compares the track's cover with the Suno image address. After an `attach`, the track's cover is the site's own copy at another address, so running `attach` again uploads the cover again and points the track at the new copy. The lyrics check is exact.
 
 ## Network safety
 

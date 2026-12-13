@@ -110,5 +110,57 @@ class Security(unittest.TestCase):
             self.assertTrue(os.path.getsize(os.path.join(d, "h_2.html")))
 
 
+class Rebuild(unittest.TestCase):
+    """A rebuild updates the page in use; other files are never replaced."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = self.tmp.name
+        self.harvest = os.path.join(self.d, "h.json")
+        self.tsv = os.path.join(self.d, "m.tsv")
+        with open(self.harvest, "w") as fh:
+            json.dump({"format": 3, "creator": {"handle": "x"},
+                       "songs": [{"id": SID, "title": "T"}]}, fh)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def make(self, *extra):
+        with mock.patch.object(V.sys, "argv", ["v", self.harvest, *extra]), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            V.main()
+        return out.getvalue()
+
+    def page(self, name="h.html"):
+        with open(os.path.join(self.d, name), encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_new_match_updates_the_same_page(self):
+        self.make()
+        self.assertNotIn("Take.wav", self.page())
+        with open(self.tsv, "w") as fh:
+            fh.write(f"Take.wav\t{SID}\n")
+        out = self.make("--matches", self.tsv, "--wav-dir", self.d)
+        self.assertIn("Take.wav", self.page())
+        self.assertIn("1 playable", out)
+        self.assertEqual(sorted(os.listdir(self.d)),
+                         ["h.html", "h.json", "m.tsv"])
+
+    def test_page_from_before_the_marker_is_rebuilt(self):
+        old = V.TEMPLATE.replace(V.GENERATOR + "\n", "")
+        with open(os.path.join(self.d, "h.html"), "w") as fh:
+            fh.write(old.replace("__TITLE__", "@x · song archive"))
+        self.make()
+        self.assertIn(V.GENERATOR, self.page())
+        self.assertFalse(os.path.exists(os.path.join(self.d, "h_2.html")))
+
+    def test_other_file_at_the_path_is_kept(self):
+        with open(os.path.join(self.d, "h.html"), "w") as fh:
+            fh.write("<html>my own notes</html>")
+        self.make()
+        self.assertEqual(self.page(), "<html>my own notes</html>")
+        self.assertIn(V.GENERATOR, self.page("h_2.html"))
+
+
 if __name__ == "__main__":
     unittest.main()

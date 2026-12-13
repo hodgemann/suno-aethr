@@ -25,6 +25,7 @@ import re
 import sys
 import urllib.request
 
+__version__ = "0.7.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location(
     "suno_crawl", os.path.join(HERE, "suno_crawl.py"))
@@ -189,6 +190,8 @@ def check_live(data):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--version", action="version",
+                    version=f"%(prog)s {__version__}")
     ap.add_argument("harvest")
     ap.add_argument("--live", action="store_true",
                     help="also compare every song's lyrics with its Suno page")

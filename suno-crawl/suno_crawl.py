@@ -35,6 +35,7 @@ import time
 import urllib.parse
 import urllib.request
 
+__version__ = "0.7.0"
 FORMAT = 3
 
 API = "https://studio-api.prod.suno.com"
@@ -396,6 +397,8 @@ def create_new(path, **open_args):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--version", action="version",
+                    version=f"%(prog)s {__version__}")
     ap.add_argument("--handle", required=True,
                     help="public Suno creator handle (required; no default)")
     ap.add_argument("--out",

@@ -16,7 +16,7 @@ python3 suno-crawl/verify_harvest.py suno-<handle>-<YYYYMMDD>.json --live
 python3 suno-crawl/make_viewer.py suno-<handle>-<YYYYMMDD>.json [--matches matches.tsv --wav-dir /path/to/wavs]
 ```
 
-The default output is `suno-<handle>-<YYYYMMDD>.json` in the current directory. An existing file is never replaced; a repeat run writes `_2`, `_3`, and so on. The JSON has three sections. `creator` holds the handle, user id, avatar URL and banner URL. `crawl` holds when the crawl ran and whether it reached the end of the catalog and fetched every comment. `songs` holds one record per song: the complete lyrics, the creator's caption, the short style text and the full style prompt, still covers apart from the cover video, counts, and comments with their replies. It is catalog metadata only. `verify_harvest.py` checks a scrape, and `make_viewer.py` turns it into one HTML page to browse, with playable WAVs when you pass a matches file. Suno does not serve those songs as plain audio files to an anonymous client.
+The default output is `suno-<handle>-<YYYYMMDD>.json` in the current directory. An existing file is never replaced; a repeat run writes `_2`, `_3`, and so on. The JSON has three sections. `creator` holds the handle, user id, avatar URL and banner URL. `crawl` holds when the crawl ran and whether it reached the end of the catalog and fetched every comment. `songs` holds one record per song: the complete lyrics, the creator's caption, the short style text and the full style prompt, still covers apart from the cover video, counts, and comments with their replies. It is catalog metadata only. `verify_harvest.py` checks a scrape, and `make_viewer.py` turns it into one HTML page to browse, with playable WAVs when you pass a matches file; running it again rebuilds the same page. Suno does not serve those songs as plain audio files to an anonymous client.
 
 Details are in [suno-crawl/README.md](suno-crawl/README.md).
 
@@ -37,7 +37,10 @@ python3 aethr-post/aethr_post.py list
 python3 aethr-post/aethr_post.py post /path/to/track.wav --dry-run
 python3 aethr-post/aethr_post.py post /path/to/track.wav --title "Track title"
 python3 aethr-post/aethr_post.py post /path/to/track.wav --harvest suno-<handle>-<date>.json --dry-run
+python3 aethr-post/aethr_post.py attach "Track title" --harvest suno-<handle>-<date>.json --dry-run
 ```
+
+`post`, `attach` and `publish` take several files or tracks at once. `attach` adds a harvest song's cover and lyrics to a track that is already on the site, without uploading the audio again. Every program prints its version with `--version`; see [CHANGELOG.md](CHANGELOG.md).
 
 `--harvest` links the two tools. The uploader finds the harvest song whose title matches the post, or the one named by `--suno-id`. It uploads that song's still cover image through the site's own image upload and sends the song's `lyrics` to the track's `lyrics` field. The scraper keeps lyrics apart from the creator's caption and the style prompt, and neither is sent as lyrics. The cover video is never used. The harvest holds metadata and image URLs only. The WAV you post is your own file, and neither tool downloads Suno audio. If no song has the post's title, or the song has no still image or no lyrics, the post goes on with a gradient cover and no lyrics, and the program says which of these happened. A `--suno-id` that is not in the harvest, or a title shared by several songs, stops the post before anything is sent.
 
