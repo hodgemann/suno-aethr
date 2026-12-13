@@ -6,7 +6,7 @@ The scraper needs no API key. The uploader's password stays in a credentials fil
 
 ## Harvest a public catalog
 
-`suno-crawl/suno_crawl.py` reads a creator id from `https://suno.com/@<handle>` and pages `POST https://studio-api.prod.suno.com/api/unified/feed`. It is anonymous. It keeps public songs only. It sleeps 1 second between pages. `--max-pages` defaults to 40; pass another value to change that. `--page-size` defaults to 50, which is as large as that endpoint accepts.
+`suno-crawl/suno_crawl.py` reads a creator id from `https://suno.com/@<handle>` and pages `POST https://studio-api.prod.suno.com/api/unified/feed`. It is anonymous. It keeps public songs only. It sleeps 1 second between pages and keeps going until the catalog ends. Pass `--max-pages N` only to stop early. `--page-size` defaults to 50, which is as large as that endpoint accepts.
 
 `--handle` is required. There is no default creator.
 

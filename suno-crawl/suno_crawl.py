@@ -17,7 +17,7 @@ public MP3s); media_urls carries the playable stream instead.
 
 Usage:
     suno_crawl.py --handle <handle> [--out PATH] [--page-size 50]
-                  [--max-pages 40] [--user-id UUID]
+                  [--max-pages N] [--user-id UUID]
 --handle is required. There is no default creator.
 Stdlib only; 1 s pause between pages to stay polite.
 """
@@ -109,7 +109,8 @@ def http_json(req_body):
 def harvest(handle, user_id, page_size, max_pages):
     songs = []
     cursor = None
-    for page in range(max_pages):
+    page = 0
+    while max_pages is None or page < max_pages:
         body = {"feed_id": "user_songs", "target_user_id": user_id,
                 "page_size": page_size, "sort_by": "created_at"}
         if cursor:
@@ -153,6 +154,7 @@ def harvest(handle, user_id, page_size, max_pages):
         cursor = feed.get("next_cursor")
         if not items or not cursor:
             break
+        page += 1
         time.sleep(1.0)
     return songs
 
@@ -166,7 +168,8 @@ def main():
                          "in the current directory)")
     ap.add_argument("--user-id")
     ap.add_argument("--page-size", type=int, default=50)
-    ap.add_argument("--max-pages", type=int, default=40)
+    ap.add_argument("--max-pages", type=int, default=None,
+                    help="stop after this many pages (default: the whole catalog)")
     args = ap.parse_args()
     if args.page_size > 50:
         ap.error("page_size max is 50 (Suno rejects larger)")

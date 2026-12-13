@@ -9,7 +9,7 @@ Standard library only.
 ```bash
 python3 suno_crawl.py --handle <handle>
 python3 suno_crawl.py --handle <handle> --out /tmp/catalog.json --page-size 50
-python3 suno_crawl.py --handle <handle> --max-pages 40
+python3 suno_crawl.py --handle <handle> --max-pages 2
 ```
 
 `--handle` is required. There is no default creator.
@@ -31,6 +31,6 @@ The JSON is `{handle, user_id, avatar_image_url, cover_photo_url, crawled_at, co
 
 - The endpoint is Suno's internal client API. It is undocumented. It can change without notice. If it breaks, re-check the profile page's network calls.
 - Public catalog only. Private songs, unlisted songs, and library-only fields are out of scope.
-- The script sleeps 1 second between pages. `--max-pages` defaults to 40. Pass another `--max-pages` to raise or lower that. `--page-size` defaults to 50 and cannot be higher, because the endpoint rejects a larger page.
+- The script sleeps 1 second between pages. It keeps requesting pages until the catalog ends. Pass `--max-pages N` only when you want to stop early. `--page-size` defaults to 50 and cannot be higher, because the endpoint rejects a larger page.
 - Titles in the feed are complete. Profile grids truncate long titles, so use the JSON as the name source.
 
