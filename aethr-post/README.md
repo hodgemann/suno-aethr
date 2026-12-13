@@ -34,7 +34,7 @@ python3 aethr_post.py post /path/to/track.wav [--title "Track title"] [--publish
 python3 aethr_post.py publish <id-or-title>
 ```
 
-- `list` checks the login and prints the account's tracks with visibility. The request asks for the 50 most recent tracks.
+- `list` checks the login and prints the account's tracks with visibility. `list`, `private`, and `publish` keep requesting rows until the server returns a short page, so an account is not cut off at 50.
 - `private` lists the account's private tracks with ids.
 - `post` uploads the file and inserts the release and the track. Without `--publish` both stay private, so the rows can be checked in the site UI first. With `--publish`, both become public.
 - `--title` replaces the title taken from the filename. Trailing `+` markers on the filename are stripped when the title is taken from the name.

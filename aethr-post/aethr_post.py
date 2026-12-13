@@ -110,7 +110,7 @@ def clean_title(filename):
 
 def slugify(title):
     out = "".join(c if c.isalnum() else "-" for c in title.lower().strip())
-    out = "-".join(p for p in out.split("-") if p)[:60].rstrip("-")
+    out = "-".join(p for p in out.split("-") if p).rstrip("-")
     return out
 
 
@@ -125,11 +125,25 @@ def wav_duration(path):
     return f"{secs // 60}:{secs % 60:02d}"
 
 
+def fetch_all_rows(tok, url):
+    """Read every row. Each request is one page; a full page means keep going."""
+    rows = []
+    offset = 0
+    page = 1000
+    while True:
+        chunk = http("GET", f"{url}&limit={page}&offset={offset}",
+                     headers=bearer(tok)) or []
+        rows.extend(chunk)
+        if len(chunk) < page:
+            return rows
+        offset += len(chunk)
+
+
 def cmd_list(tok, uid):
-    rows = http("GET", f"{SB}/rest/v1/tracks?artist_id=eq.{uid}"
-                       "&select=id,title,visibility,created_at,audio_url"
-                       "&order=created_at.desc&limit=50",
-                headers=bearer(tok))
+    rows = fetch_all_rows(
+        tok, f"{SB}/rest/v1/tracks?artist_id=eq.{uid}"
+             "&select=id,title,visibility,created_at,audio_url"
+             "&order=created_at.desc")
     if not rows:
         print("no tracks for this account yet")
         return
@@ -211,11 +225,11 @@ def cmd_post(tok, uid, path, title, publish, dry):
 
 
 def cmd_private(tok, uid):
-    rows = http("GET", f"{SB}/rest/v1/tracks?artist_id=eq.{uid}"
-                       "&visibility=eq.private"
-                       "&select=id,title,created_at,release_id"
-                       "&order=created_at.desc",
-                headers=bearer(tok))
+    rows = fetch_all_rows(
+        tok, f"{SB}/rest/v1/tracks?artist_id=eq.{uid}"
+             "&visibility=eq.private"
+             "&select=id,title,created_at,release_id"
+             "&order=created_at.desc")
     if not rows:
         print("no private tracks")
         return
@@ -225,10 +239,10 @@ def cmd_private(tok, uid):
 
 
 def cmd_publish(tok, uid, ident):
-    rows = http("GET", f"{SB}/rest/v1/tracks?artist_id=eq.{uid}"
-                       "&select=id,release_id,title,visibility"
-                       "&order=created_at.desc",
-                headers=bearer(tok))
+    rows = fetch_all_rows(
+        tok, f"{SB}/rest/v1/tracks?artist_id=eq.{uid}"
+             "&select=id,release_id,title,visibility"
+             "&order=created_at.desc")
     hits = [r for r in rows if r["id"] == ident
             or r["title"].lower() == ident.lower()]
     if not hits:

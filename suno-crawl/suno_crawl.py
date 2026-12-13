@@ -78,9 +78,9 @@ def profile_images(html, handle):
         i = low.find(needle, start)
         if i < 0:
             break
-        window = text[i:i + 2000]
         # Stay inside this object. Song cards sit nearby and repeat the
         # avatar; the banner belongs only to the profile record.
+        window = text[i:]
         brace = window.find("}")
         if brace != -1:
             window = window[:brace]
